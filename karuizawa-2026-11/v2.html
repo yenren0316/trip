@@ -14,19 +14,22 @@
       media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap"></noscript>
 <style>
-  /* 新格式試作：打開就是當天；第一層每項一行，點一下從下方滑出第二層；三個分頁。規範見 AGENTS.md「頁面格式」。 */
+  /* 新格式試作。規範見 AGENTS.md「頁面格式」。
+     手機：每天一張卡片 → 點一天全頁展開 → 點一項從下方滑出第二層。
+     電腦（900px 以上）：三欄並排（每天｜當天行程｜這一項的資訊）。內容只有一份，兩種版面都用同一份 HTML。 */
   :root{
     color-scheme: light only;
     --paper:#FBFBF9; --card:#FFFFFF; --ink:#11171D; --ink-2:#4B555E; --ink-3:#8C959D;
-    --line:#E4E7E5; --line-soft:#EFF1EF; --wash:#F3F6F6;
-    --indigo:#2C5282; --teal:#1D6E86; --pine:#2F6B52; --copper:#A0643A; --gold:#8A6A2F;
+    --line:#E4E7E5; --line-soft:#EFF1EF; --wash:#F3F6F6; --night:#14293C;
+    --indigo:#2C5282; --teal:#1D6E86; --pine:#2F6B52;
     --r:12px; --tabh:49px; --maxw:680px; --gut:20px;
     --ease:cubic-bezier(.22,.61,.36,1);
+    --mv:10px; --mvx:20px; --mvy:30px;      /* 過渡動畫的位移量；系統設定「減少動態效果」時歸零，只留淡入 */
     --sans:"Manrope","PingFang TC","Hiragino Sans","Noto Sans TC","Microsoft JhengHei",system-ui,-apple-system,sans-serif;
     /* 共用小工具（../kit/trip-kit.js）的配色 */
     --kit-accent:var(--pine); --kit-ink:var(--ink); --kit-ink-2:var(--ink-2); --kit-muted:var(--ink-3);
     --kit-line:var(--line); --kit-line-soft:var(--line-soft); --kit-line-strong:#C3CBD1;
-    --kit-card:var(--card); --kit-ink-solid:#14293C; --kit-radius:var(--r);
+    --kit-card:var(--card); --kit-ink-solid:var(--night); --kit-radius:var(--r);
   }
   *{margin:0;padding:0;box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
@@ -36,8 +39,9 @@
   a{color:inherit}
   b{font-weight:700}
   .wrap{width:100%;max-width:var(--maxw);margin:0 auto;padding:0 var(--gut)}
+  :focus-visible{outline:2px solid var(--indigo);outline-offset:2px}
 
-  /* ---------- 報頭：只留行程名稱與日期 ---------- */
+  /* ---------- 報頭 ---------- */
   .mast{background:linear-gradient(168deg,#0D1B27 0%,#14293C 55%,#1C334A 100%);color:#fff;
     padding:calc(18px + env(safe-area-inset-top,0px)) 0 16px}
   .mast .wrap{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
@@ -50,43 +54,77 @@
     -webkit-backdrop-filter:saturate(1.5) blur(14px);backdrop-filter:saturate(1.5) blur(14px);border-bottom:1px solid var(--line)}
   .tabs .wrap{display:flex;gap:4px}
   .tab{flex:1 1 0;border:0;background:none;cursor:pointer;height:var(--tabh);font-size:14.5px;font-weight:700;letter-spacing:.06em;
-    color:var(--ink-3);border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .2s var(--ease),border-color .2s var(--ease)}
+    color:var(--ink-3);border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .25s var(--ease),border-color .25s var(--ease)}
   .tab.on{color:var(--ink);border-bottom-color:var(--ink)}
-  .tab:focus-visible,.chip:focus-visible,.go:focus-visible,.pn button:focus-visible,button.row:focus-visible,.sh-x:focus-visible,.sh-nav:focus-visible{outline:2px solid var(--indigo);outline-offset:2px}
   .view{display:none;padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
   .view.on{display:block}
+  /* 從主畫面打開：狀態列蓋在頁面上，分頁列停在它下方，狀態列底下補一條報頭色 */
+  @media (display-mode: standalone){
+    .tabs{top:env(safe-area-inset-top,0px)}
+    body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:150;
+      background:rgba(13,27,39,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+  }
 
-  /* ---------- 行程：日期列 ---------- */
-  .chips{position:sticky;top:var(--tabh);z-index:20;background:rgba(251,251,249,.94);
-    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--line-soft)}
-  .chips .wrap{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-block:9px}
-  .chips .wrap::-webkit-scrollbar{display:none}
-  .chip{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:62px;cursor:pointer;
-    border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px 11px 5px;color:var(--ink-2);
-    transition:background .2s var(--ease),color .2s var(--ease),border-color .2s var(--ease)}
-  .chip b{font-size:12.5px;font-weight:800;letter-spacing:.04em}
-  .chip span{font-size:10.5px;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
-  .chip.on{background:#14293C;border-color:#14293C;color:#fff}
-  .chip.on span{color:#B9C8D6}
-  .chip.today:not(.on){border-color:var(--teal)}
+  /* ---------- 過渡動畫：切換分頁、切換天都淡入滑進來 ---------- */
+  @keyframes viewIn{from{opacity:0;transform:translateY(var(--mv))}to{opacity:1;transform:none}}
+  @keyframes dayNext{from{opacity:0;transform:translateX(var(--mvx))}to{opacity:1;transform:none}}
+  @keyframes dayPrev{from{opacity:0;transform:translateX(calc(var(--mvx) * -1))}to{opacity:1;transform:none}}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  /* 注意：動畫不能加在蓋版元素（.dayv、.sheet）的外層。外層有 transform 時，position:fixed 會改成對著那一層定位，蓋不住報頭 */
+  body.ready .view.on > .wrap:not(.plan),body.ready .view.on .days{animation:viewIn .34s var(--ease)}
+  body.ready .day.on{animation:dayNext .32s var(--ease)}
+  body.ready .dayv.back .day.on{animation-name:dayPrev}
+  .sh-card.swap .sh-head,.sh-card.swap .sh-body,.sh-card.swap .sh-foot{animation:fadeIn .26s var(--ease) both}
 
-  .status{margin-top:14px;font-size:12.5px;color:var(--ink-2);background:var(--wash);border-radius:10px;padding:9px 13px}
+  /* ---------- 行程：每天一張卡片 ---------- */
+  .days{display:grid;gap:10px;padding-top:16px}
+  .status{font-size:13px;color:var(--ink-2);background:var(--wash);border-radius:10px;padding:9px 13px}
   .status b{color:var(--ink)}
   .status[hidden]{display:none}
+  .dcard{display:grid;grid-template-columns:minmax(0,1fr) 12px;column-gap:12px;align-items:center;width:100%;text-align:left;cursor:pointer;
+    border:1px solid var(--line);background:var(--card);border-radius:14px;padding:14px 16px 13px;
+    transition:transform .18s var(--ease),border-color .25s var(--ease),background .25s var(--ease),color .25s var(--ease)}
+  .dcard:active{transform:scale(.985)}
+  .dc-top{grid-column:1;display:flex;align-items:center;gap:9px;font-variant-numeric:tabular-nums}
+  .dc-top b{font-size:11.5px;font-weight:800;letter-spacing:.08em;color:#fff;background:var(--night);border-radius:5px;padding:2px 8px}
+  .dc-top span{font-size:12.5px;font-weight:700;color:var(--ink-3)}
+  .dc-today{display:none;font-style:normal;font-size:11.5px;font-weight:800;color:var(--teal)}
+  .dcard.today{border-color:var(--teal)}
+  .dcard.today .dc-today{display:inline}
+  .dc-ttl{grid-column:1;font-size:16.5px;font-weight:800;letter-spacing:.01em;line-height:1.4;margin-top:7px;word-break:keep-all;overflow-wrap:anywhere}
+  .dc-stay{grid-column:1;font-size:12.5px;color:var(--ink-2);margin-top:1px}
+  .dcard .cv{grid-column:2;grid-row:1 / span 3}
+  .cv{justify-self:end;width:7px;height:7px;border-right:1.7px solid #B6BEC5;border-bottom:1.7px solid #B6BEC5;transform:rotate(-45deg)}
 
+  /* ---------- 行程：一天全頁展開（手機蓋住整個畫面，不留報頭和分頁列）---------- */
+  .dayv{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:var(--paper);
+    opacity:0;transform:translateY(var(--mvy));visibility:hidden;
+    transition:opacity .28s var(--ease),transform .36s var(--ease),visibility 0s linear .36s}
+  .dayv.open{opacity:1;transform:none;visibility:visible;transition-delay:0s}
+  .dayv.instant{transition:none}
+  .dv-bar{flex:0 0 auto;display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;column-gap:12px;
+    padding:calc(9px + env(safe-area-inset-top,0px)) var(--gut) 9px;border-bottom:1px solid var(--line);background:var(--paper)}
+  .dv-x,.dv-nav button,.sh-x{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);
+    color:var(--ink-2);cursor:pointer;transition:background .2s var(--ease),opacity .2s var(--ease)}
+  .dv-x,.sh-x{font-size:15px;line-height:1}
+  .dv-nav{display:flex;gap:8px}
+  .dv-nav button[disabled]{opacity:.3;cursor:default}
+  .dv-nav .cv{justify-self:center;border-color:var(--ink-2);margin-left:-3px}
+  .dv-nav .cv.l{transform:rotate(135deg);margin-left:3px}
+  .dv-no{font-size:16px;font-weight:800;letter-spacing:.02em;line-height:1.3;font-variant-numeric:tabular-nums}
+  .dv-stay{font-size:12px;color:var(--ink-2);line-height:1.3}
+  .dv-body{position:relative;flex:1 1 auto;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+    padding:0 var(--gut) calc(48px + env(safe-area-inset-bottom,0px))}
   .day{display:none}
   .day.on{display:block}
-  .d-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:18px 0 10px}
-  .d-no{font-size:14px;font-weight:800;letter-spacing:.04em;font-variant-numeric:tabular-nums}
-  .d-stay{font-size:12.5px;color:var(--ink-2);text-align:right}
 
   /* ---------- 行程第一層：每一項一行（時間｜標籤｜名稱｜導航）。有「›」的可以點開第二層 ---------- */
   .its{list-style:none}
-  .it{display:grid;grid-template-columns:minmax(0,1fr) 38px;column-gap:8px;align-items:center;border-top:1px solid var(--line-soft);position:relative}
-  .it:first-child{border-top-color:var(--line)}
+  .it{display:grid;grid-template-columns:minmax(0,1fr) 38px;column-gap:8px;align-items:center;border-top:1px solid var(--line-soft);position:relative;z-index:0}
+  .it:first-child{border-top:0}
   .row{display:grid;grid-template-columns:44px 54px minmax(0,1fr) 12px;column-gap:10px;align-items:center;width:100%;min-height:54px;padding:8px 0;
     border:0;border-radius:8px;background:none;text-align:left;font:inherit;color:inherit}
-  button.row{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s var(--ease)}
+  button.row{cursor:pointer;transition:background .18s var(--ease)}
   button.row:active{background:var(--wash)}
   .t{font-size:13px;font-weight:700;color:var(--ink-3);font-variant-numeric:tabular-nums;text-align:right;line-height:1.3;word-break:keep-all}
   .k{justify-self:start;font-size:11px;font-weight:700;letter-spacing:.03em;padding:2px 7px;border-radius:5px;white-space:nowrap}
@@ -96,22 +134,42 @@
   .k-ski{background:rgba(29,110,134,.12);color:#175C71}
   .k-stay{background:rgba(119,130,140,.14);color:#5C666F}
   .h{font-size:15.5px;font-weight:700;letter-spacing:.01em;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
-  .cv{justify-self:end;width:7px;height:7px;border-right:1.7px solid #B6BEC5;border-bottom:1.7px solid #B6BEC5;transform:rotate(-45deg)}
   .go{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);
     color:var(--indigo);text-decoration:none;transition:background .2s var(--ease),border-color .2s var(--ease)}
   .go svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
-  @media (hover:hover) and (pointer:fine){.go:hover{background:rgba(44,82,130,.08);border-color:#C5D2E0} button.row:hover{background:var(--wash)}}
   .go-txt{display:inline-flex;gap:6px;width:auto;height:32px;margin:0;padding:0 12px 0 10px;border-radius:999px;font-size:12.5px;font-weight:700}
   .go-txt svg{width:14px;height:14px}
-
+  @media (hover:hover) and (pointer:fine){
+    .go:hover{background:rgba(44,82,130,.08);border-color:#C5D2E0}
+    button.row:hover,.dv-x:hover,.dv-nav button:not([disabled]):hover,.sh-x:hover{background:var(--wash)}
+    .dcard:hover{border-color:#C5D2E0}
+  }
   /* 當天：過去的變淡，下一項標出來 */
   .it.past .t,.it.past .k,.it.past .h,.it.past .cv,.it.past .go{opacity:.42}
-  .it.next::before{content:"";position:absolute;left:calc(var(--gut) * -1 + 6px);top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--teal)}
+  .it.next::before{content:"";position:absolute;left:-12px;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--teal)}
   .it.next .t{color:var(--teal)}
 
-  .pn{display:flex;justify-content:space-between;gap:10px;margin-top:22px}
-  .pn button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 14px;font-size:13px;font-weight:700;color:var(--ink-2);cursor:pointer}
-  .pn button[disabled]{opacity:.35;cursor:default}
+  /* ---------- 行程第二層：這一項「照著做就能完成」的資訊（手機從下方滑出）---------- */
+  .sheet{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-end;justify-content:center}
+  .sheet[hidden]{display:none}
+  .sh-back{position:absolute;inset:0;background:rgba(13,27,39,.42);opacity:0;transition:opacity .28s var(--ease)}
+  .sh-card{position:relative;width:100%;max-width:680px;max-height:86vh;max-height:86dvh;display:flex;flex-direction:column;background:var(--card);
+    border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(13,27,39,.18);transform:translateY(102%);transition:transform .36s var(--ease)}
+  .sheet.on .sh-back{opacity:1}
+  .sheet.on .sh-card{transform:none}
+  .sh-grab{flex:0 0 auto;width:38px;height:4px;border-radius:4px;background:#D5DADD;margin:9px auto 0}
+  .sh-head{flex:0 0 auto;display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:10px;align-items:start;padding:12px var(--gut) 12px}
+  .sh-when{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:700;color:var(--ink-3);font-variant-numeric:tabular-nums}
+  .sh-title{font-size:21px;font-weight:800;letter-spacing:.01em;line-height:1.35;margin-top:5px}
+  .sh-body{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 var(--gut) 14px}
+  .facts > div{display:grid;grid-template-columns:62px minmax(0,1fr);column-gap:14px;padding:11px 0;border-top:1px solid var(--line-soft)}
+  .facts > div:has(dt:empty){border-top:0;padding-top:0}
+  .facts dt{font-size:12.5px;font-weight:700;color:var(--ink-3);padding-top:2px}
+  .facts dd{font-size:15px;line-height:1.55}
+  .sh-foot{flex:0 0 auto;padding:12px var(--gut) calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line-soft)}
+  .sh-foot[hidden]{display:none}
+  .sh-nav{display:flex;align-items:center;justify-content:center;gap:8px;height:48px;border-radius:12px;background:var(--night);color:#fff;text-decoration:none;font-size:15px;font-weight:700;letter-spacing:.04em}
+  .sh-nav svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
 
   /* ---------- 訂位與票券、清單 ---------- */
   .sec{font-size:12px;font-weight:800;letter-spacing:.14em;color:var(--ink-3);margin:26px 0 10px}
@@ -121,42 +179,64 @@
   .bk-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
   .bk-h h3{font-size:15px;font-weight:800;letter-spacing:.01em;line-height:1.45}
   .st{flex:0 0 auto;font-size:11px;font-weight:700;color:var(--pine);white-space:nowrap}
-  .st.off{color:var(--ink-3)}
   .bk-l{font-size:13px;line-height:1.7;color:var(--ink-2);margin-top:3px;font-variant-numeric:tabular-nums}
   .bk-go{margin-top:10px}
   .card h3.list-h{font-size:14.5px;font-weight:800}
   .card li[data-todo]{font-size:14px;padding-top:8px;padding-bottom:8px}
   .card li[data-todo] > .kit-check{top:9px}
-  .foot{margin-top:26px;font-size:12px;color:var(--ink-3);text-align:center}
 
-  /* ---------- 行程第二層：點一項，從下方滑出「照著做就能完成」的資訊 ---------- */
-  .sheet{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-end;justify-content:center}
-  .sheet[hidden]{display:none}
-  .sh-back{position:absolute;inset:0;background:rgba(13,27,39,.4);opacity:0;transition:opacity .22s var(--ease)}
-  .sh-card{position:relative;width:100%;max-width:var(--maxw);max-height:86vh;max-height:86dvh;display:flex;flex-direction:column;background:var(--card);
-    border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(13,27,39,.18);transform:translateY(102%);transition:transform .28s var(--ease)}
-  .sheet.on .sh-back{opacity:1}
-  .sheet.on .sh-card{transform:none}
-  .sh-grab{flex:0 0 auto;width:38px;height:4px;border-radius:4px;background:#D5DADD;margin:9px auto 0}
-  .sh-head{flex:0 0 auto;display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:10px;align-items:start;padding:12px var(--gut) 12px}
-  .sh-when{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:700;color:var(--ink-3);font-variant-numeric:tabular-nums}
-  .sh-title{font-size:21px;font-weight:800;letter-spacing:.01em;line-height:1.35;margin-top:5px}
-  .sh-x{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:15px;line-height:1;color:var(--ink-2);cursor:pointer}
-  .sh-body{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 var(--gut) 14px}
-  .facts > div{display:grid;grid-template-columns:62px minmax(0,1fr);column-gap:14px;padding:11px 0;border-top:1px solid var(--line-soft)}
-  .facts dt{font-size:12.5px;font-weight:700;color:var(--ink-3);padding-top:2px}
-  .facts > div:has(dt:empty){border-top:0;padding-top:0}
-  .facts dd{font-size:15px;line-height:1.55}
-  .sh-foot{flex:0 0 auto;padding:12px var(--gut) calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line-soft)}
-  .sh-foot[hidden]{display:none}
-  .sh-nav{display:flex;align-items:center;justify-content:center;gap:8px;height:48px;border-radius:12px;background:#14293C;color:#fff;text-decoration:none;font-size:15px;font-weight:700;letter-spacing:.04em}
-  .sh-nav svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
-
-  @media (min-width:700px){
-    :root{--gut:26px}
-    .m-title{font-size:30px}
+  /* ========== 電腦版（900px 以上）：用橫向空間，三欄並排，不用蓋版和滑出 ========== */
+  @media (min-width:900px){
+    :root{--maxw:1200px;--gut:32px}
+    .mast{padding:26px 0 22px}
+    .m-title{font-size:32px}
+    .tabs .wrap{gap:6px}
+    .tab{flex:0 0 auto;padding:0 22px}
+    .plan{display:grid;grid-template-columns:268px minmax(0,1fr) 372px;column-gap:34px;align-items:start;padding-top:26px}
+    body.ready .view.on .plan{animation:viewIn .34s var(--ease)}      /* 電腦版沒有蓋版元素，三欄一起淡入 */
+    body.ready .view.on .days{animation:none}
+    /* 左欄：每天。選到的那天反白 */
+    .days{padding-top:0;position:sticky;top:calc(var(--tabh) + 26px)}
+    .dcard{padding:12px 14px 11px;border-radius:12px}
+    .dc-ttl{font-size:15px;margin-top:6px}
+    .dcard.on{background:var(--night);border-color:var(--night);color:#fff}
+    .dcard.on .dc-top b{background:rgba(255,255,255,.16)}
+    .dcard.on .dc-top span,.dcard.on .dc-stay{color:#B9C8D6}
+    .dcard.on .dc-today{color:#8FD0E0}
+    .dcard.on .cv{border-color:#8FA3B5}
+    /* 中欄：當天行程，直接排在頁面上 */
+    .dayv{position:static;z-index:auto;display:block;background:none;opacity:1;transform:none;visibility:visible;transition:none}
+    .dv-bar{grid-template-columns:minmax(0,1fr) auto;padding:2px 0 14px;background:none}
+    .dv-x{display:none}
+    .dv-no{font-size:20px}
+    .dv-stay{font-size:13px;margin-top:2px}
+    .dv-body{overflow:visible;padding:0}
+    .it.sel::after{content:"";position:absolute;inset:3px -12px;border-radius:10px;background:var(--wash);z-index:-1}
+    .it.next::before{left:-22px}
+    /* 右欄：這一項的資訊，常駐 */
+    .sheet,.sheet[hidden]{display:block;position:sticky;inset:auto;top:calc(var(--tabh) + 26px);z-index:auto}
+    .sh-back,.sh-grab,.sh-x{display:none}
+    .sh-card{max-width:none;max-height:calc(100vh - var(--tabh) - 52px);border:1px solid var(--line);border-radius:14px;box-shadow:none;transform:none;transition:none}
+    .sh-head{grid-template-columns:minmax(0,1fr);padding:20px 22px 12px}
+    .sh-body{padding:0 22px 16px}
+    .sh-foot{padding:14px 22px 18px}
+    /* 訂位與票券、清單：多欄 */
+    #v-book > .wrap,#v-list > .wrap{columns:3 300px;column-gap:26px;padding-top:8px}
+    .card,[data-kit-panel]{break-inside:avoid}
+    .sec{break-after:avoid}
+    .view>.wrap>.sec:first-child{margin-top:18px}
   }
-  @media (prefers-reduced-motion:reduce){*{transition:none !important}}
+  @media (min-width:900px) and (max-width:1099px){
+    .plan{grid-template-columns:230px minmax(0,1fr) 320px;column-gap:26px}
+    #v-book > .wrap,#v-list > .wrap{columns:2 300px}
+  }
+  /* 系統設定「減少動態效果」：不位移，只留淡入淡出 */
+  @media (prefers-reduced-motion:reduce){
+    :root{--mv:0px;--mvx:0px;--mvy:0px}
+    .sh-card{transform:none;opacity:0;transition:opacity .2s linear}
+    .sheet.on .sh-card{opacity:1}
+    .dcard:active{transform:none}
+  }
 </style>
 </head>
 <body>
@@ -180,20 +260,29 @@
 </nav>
 
 <main>
-  <!-- ===== 行程：打開就是當天，每一項一行 ===== -->
+  <!-- ===== 行程 ===== -->
   <div class="view on" id="v-plan">
-    <div class="chips"><div class="wrap">
-      <button class="chip on" data-day="1" aria-pressed="true"><b>Day 1</b><span>11/23（一）</span></button>
-      <button class="chip" data-day="2" aria-pressed="false"><b>Day 2</b><span>11/24（二）</span></button>
-      <button class="chip" data-day="3" aria-pressed="false"><b>Day 3</b><span>11/25（三）</span></button>
-      <button class="chip" data-day="4" aria-pressed="false"><b>Day 4</b><span>11/26（四）</span></button>
-      <button class="chip" data-day="5" aria-pressed="false"><b>Day 5</b><span>11/27（五）</span></button>
-    </div></div>
-    <div class="wrap">
-    <p class="status" id="status" hidden></p>
-    <section class="day on" data-day="1" data-date="2026-11-23">
-      <header class="d-head"><p class="d-no">Day 1 · 11/23（一）</p><p class="d-stay">宿 APA 輕井澤站前</p></header>
-      <ol class="its">
+    <div class="wrap plan">
+      <!-- 每天一張卡片。手機點了全頁展開；電腦是左欄的選單 -->
+      <div class="days">
+        <p class="status" id="status" hidden></p>
+        <button class="dcard" type="button" data-day="1"><span class="dc-top"><b>Day 1</b><span>11/23（一）</span><em class="dc-today">今天</em></span><span class="dc-ttl">抵達輕井澤 · 星野區泡湯</span><span class="dc-stay">宿 APA 輕井澤站前</span><span class="cv" aria-hidden="true"></span></button>
+        <button class="dcard" type="button" data-day="2"><span class="dc-top"><b>Day 2</b><span>11/24（二）</span><em class="dc-today">今天</em></span><span class="dc-ttl">搬到王子東館 · 單板教練課</span><span class="dc-stay">宿 王子大飯店 東館</span><span class="cv" aria-hidden="true"></span></button>
+        <button class="dcard" type="button" data-day="3"><span class="dc-top"><b>Day 3</b><span>11/25（三）</span><em class="dc-today">今天</em></span><span class="dc-ttl">滑雪第 2 天 · Outlet</span><span class="dc-stay">宿 王子大飯店 東館</span><span class="cv" aria-hidden="true"></span></button>
+        <button class="dcard" type="button" data-day="4"><span class="dc-top"><b>Day 4</b><span>11/26（四）</span><em class="dc-today">今天</em></span><span class="dc-ttl">最後一滑 · 移到上野</span><span class="dc-stay">宿 APA 京成上野站前南</span><span class="cv" aria-hidden="true"></span></button>
+        <button class="dcard" type="button" data-day="5"><span class="dc-top"><b>Day 5</b><span>11/27（五）</span><em class="dc-today">今天</em></span><span class="dc-ttl">返程</span><span class="dc-stay">12:55 起飛 · 16:15 抵達桃園</span><span class="cv" aria-hidden="true"></span></button>
+      </div>
+
+      <!-- 一天的行程。手機是蓋住整個畫面的一頁；電腦是中欄 -->
+      <div class="dayv" id="dayv">
+        <div class="dv-bar">
+          <button class="dv-x" type="button" data-day-close aria-label="回到每天列表">✕</button>
+          <div><p class="dv-no" id="dv-no"></p><p class="dv-stay" id="dv-stay"></p></div>
+          <div class="dv-nav"><button id="prev" type="button" aria-label="前一天"><span class="cv l" aria-hidden="true"></span></button><button id="next" type="button" aria-label="後一天"><span class="cv" aria-hidden="true"></span></button></div>
+        </div>
+        <div class="dv-body" id="dv-body">
+          <section class="day on" data-day="1" data-date="2026-11-23" data-label="Day 1 · 11/23（一）" data-stay="APA 輕井澤站前">
+            <ol class="its">
         <li class="it" data-t="21:00" data-o="-1"><button class="row" type="button"><span class="t">前晚 21:00</span><span class="k k-move">出發</span><span class="h">日豪客運 → 桃園機場</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>上車</dt><dd>新竹客運站</dd></div><div><dt>下車</dt><dd>桃園機場第一航廈</dd></div><div><dt>預約</dt><dd>已預約</dd></div></dl><div data-private="bus-rihao" data-label="日豪客運預約資訊" data-placeholder="預約編號、車次"></div></template></li>
         <li class="it" data-t="23:30" data-o="-1"><button class="row" type="button"><span class="t">深夜</span><span class="k k-move">報到</span><span class="h">樂桃 · 01:35 截止</span><span class="cv" aria-hidden="true"></span></button><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=%E6%A1%83%E5%9C%92%E5%9C%8B%E9%9A%9B%E6%A9%9F%E5%A0%B4+%E7%AC%AC%E4%B8%80%E8%88%AA%E5%BB%88" target="_blank" rel="noopener" aria-label="導航到 桃園機場第一航廈"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg></a><template class="dt"><dl class="facts"><div><dt>地點</dt><dd>桃園機場第一航廈 樂桃櫃台</dd></div><div><dt>截止</dt><dd>01:35（起飛前 50 分）</dd></div><div><dt>航班</dt><dd>MM620　02:25 起飛</dd></div></dl><div data-private="peach-pnr" data-label="樂桃訂位代號"></div></template></li>
         <li class="it" data-t="02:25"><button class="row" type="button"><span class="t">02:25</span><span class="k k-move">起飛</span><span class="h">MM620 → 成田</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>抵達</dt><dd>06:30 成田第一航廈</dd></div></dl></template></li>
@@ -210,10 +299,9 @@
         <li class="it" data-t="16:10"><button class="row" type="button"><span class="t">16:00</span><span class="k k-stay">入住</span><span class="h">APA 輕井澤站前</span><span class="cv" aria-hidden="true"></span></button><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=%E3%82%A2%E3%83%91%E3%83%9B%E3%83%86%E3%83%AB+%E8%BB%BD%E4%BA%95%E6%B2%A2%E9%A7%85%E5%89%8D" target="_blank" rel="noopener" aria-label="導航到 アパホテル〈軽井沢駅前〉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg></a><template class="dt"><dl class="facts"><div><dt>回程</dt><dd>トンボの湯站搭巴士回輕井澤站，約 ¥470</dd></div><div><dt>入住</dt><dd>15:00 起</dd></div><div><dt>早餐</dt><dd>本館「四季」07:00–09:30</dd></div><div><dt>退房</dt><dd>10:00 前</dd></div></dl><div data-private="lodge-apa-karuizawa" data-label="Agoda 訂單編號"></div></template></li>
         <li class="it" data-t="19:00"><button class="row" type="button"><span class="t">晚上</span><span class="k k-eat">晚餐</span><span class="h">明治亭</span><span class="cv" aria-hidden="true"></span></button><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=%E6%98%8E%E6%B2%BB%E4%BA%AD+%E8%BB%BD%E4%BA%95%E6%B2%A2%E3%83%97%E3%83%AA%E3%83%B3%E3%82%B9%E3%82%B7%E3%83%A7%E3%83%83%E3%83%94%E3%83%B3%E3%82%B0%E3%83%97%E3%83%A9%E3%82%B6" target="_blank" rel="noopener" aria-label="導航到 明治亭 軽井沢店"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg></a><template class="dt"><dl class="facts"><div><dt>地點</dt><dd>Outlet 味の街（輕井澤站南口）</dd></div><div><dt>營業</dt><dd>到 21:00，最後點餐約 20:30</dd></div><div><dt>招牌</dt><dd>駒之根醬汁豬排丼</dd></div></dl></template></li>
       </ol>
-    </section>
-    <section class="day" data-day="2" data-date="2026-11-24">
-      <header class="d-head"><p class="d-no">Day 2 · 11/24（二）</p><p class="d-stay">宿 王子大飯店 東館</p></header>
-      <ol class="its">
+          </section>
+          <section class="day" data-day="2" data-date="2026-11-24" data-label="Day 2 · 11/24（二）" data-stay="王子大飯店 東館">
+            <ol class="its">
         <li class="it" data-t="07:30"><button class="row" type="button"><span class="t">07:30</span><span class="k k-eat">早餐</span><span class="h">APA「四季」</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>地點</dt><dd>APA 本館餐廳</dd></div><div><dt>時間</dt><dd>07:00–09:30，已含在房價</dd></div></dl></template></li>
         <li class="it" data-t="08:30"><button class="row" type="button"><span class="t">08:30</span><span class="k k-stay">退房</span><span class="h">搬到王子東館</span><span class="cv" aria-hidden="true"></span></button><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=%E8%BB%BD%E4%BA%95%E6%B2%A2%E3%83%97%E3%83%AA%E3%83%B3%E3%82%B9%E3%83%9B%E3%83%86%E3%83%AB%E3%82%A4%E3%83%BC%E3%82%B9%E3%83%88" target="_blank" rel="noopener" aria-label="導航到 軽井沢プリンスホテル イースト"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg></a><template class="dt"><dl class="facts"><div><dt>退房</dt><dd>10:00 前</dd></div><div><dt>怎麼去</dt><dd>南口免費接駁車，08:00 起約 30 分一班</dd></div><div><dt>備案</dt><dd>步行約 18 分（1.2 km）或計程車</dd></div></dl></template></li>
         <li class="it" data-t="09:00"><button class="row" type="button"><span class="t">09:00</span><span class="k k-stay">寄行李</span><span class="h">東館櫃台 · 換纜車票</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>寄行李</dt><dd>東館櫃台，入住前可以寄放</dd></div><div><dt>纜車票</dt><dd>住客專用兌換機掃 11/24 那張 QR</dd></div></dl></template></li>
@@ -227,10 +315,9 @@
         <li class="it" data-t="19:00"><button class="row" type="button"><span class="t">19:00</span><span class="k k-eat">晚餐</span><span class="h">味の街 烤肉店</span><span class="cv" aria-hidden="true"></span></button><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=%E8%BB%BD%E4%BA%95%E6%B2%A2%E3%83%97%E3%83%AA%E3%83%B3%E3%82%B9%E3%82%B7%E3%83%A7%E3%83%83%E3%83%94%E3%83%B3%E3%82%B0%E3%83%97%E3%83%A9%E3%82%B6+%E5%91%B3%E3%81%AE%E8%A1%97" target="_blank" rel="noopener" aria-label="導航到 プリンスショッピングプラザ 味の街"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg></a><template class="dt"><dl class="facts"><div><dt>地點</dt><dd>Outlet 味の街，跟明治亭同一條街</dd></div><div><dt>營業</dt><dd>到 21:00，最後點餐約 20:30</dd></div></dl></template></li>
         <li class="it" data-t="20:30"><button class="row" type="button"><span class="t">之後</span><span class="k k-see">泡湯</span><span class="h">Forest Hot Spring</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>地點</dt><dd>東館 1F 客房區最裡面</dd></div><div><dt>營業</dt><dd>07:00–23:00，最後入場 22:30</dd></div><div><dt>費用</dt><dd>住客只付入湯稅 ¥150</dd></div><div><dt>毛巾</dt><dd>在入口借</dd></div></dl></template></li>
       </ol>
-    </section>
-    <section class="day" data-day="3" data-date="2026-11-25">
-      <header class="d-head"><p class="d-no">Day 3 · 11/25（三）</p><p class="d-stay">宿 王子大飯店 東館</p></header>
-      <ol class="its">
+          </section>
+          <section class="day" data-day="3" data-date="2026-11-25" data-label="Day 3 · 11/25（三）" data-stay="王子大飯店 東館">
+            <ol class="its">
         <li class="it" data-t="07:00"><button class="row" type="button"><span class="t">07:00</span><span class="k k-eat">早餐</span><span class="h">Karuizawa Grill</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>地點</dt><dd>東館 1F</dd></div><div><dt>預約</dt><dd>07:00，已預約</dd></div><div><dt>出示</dt><dd>早餐券或房卡，報姓名</dd></div><div><dt>注意</dt><dd>遲到 15 分鐘位子可能被取消</dd></div></dl><div data-private="tc-breakfast-1125" data-label="TableCheck 預約編號（11/25 早餐）"></div></template></li>
         <li class="it" data-t="09:00"><button class="row" type="button"><span class="t">09:00</span><span class="k k-ski">滑雪</span><span class="h">王子雪場</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>纜車票</dt><dd>東館兌換機掃 11/25 那張 QR</dd></div><div><dt>纜車</dt><dd>08:30–16:30</dd></div><div><dt>雪道</dt><dd>くりの木コース：東館前，比較緩</dd></div></dl></template></li>
         <li class="it" data-t="12:30"><button class="row" type="button"><span class="t">12:30</span><span class="k k-eat">午餐</span><span class="h">雪場</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>選項</dt><dd>プリモ（スキーセンター 2F，到 16:00）</dd></div><div><dt></dt><dd>ku-mo（スキーセンター旁，最後點餐 15:00）</dd></div><div><dt></dt><dd>門口餐車：漢堡、披薩</dd></div></dl></template></li>
@@ -238,10 +325,9 @@
         <li class="it" data-t="16:45"><button class="row" type="button"><span class="t">16:45</span><span class="k k-see">逛街</span><span class="h">Outlet</span><span class="cv" aria-hidden="true"></span></button><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=%E8%BB%BD%E4%BA%95%E6%B2%A2%E3%83%BB%E3%83%97%E3%83%AA%E3%83%B3%E3%82%B9%E3%82%B7%E3%83%A7%E3%83%83%E3%83%94%E3%83%B3%E3%82%B0%E3%83%97%E3%83%A9%E3%82%B6" target="_blank" rel="noopener" aria-label="導航到 軽井沢・プリンスショッピングプラザ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg></a><template class="dt"><dl class="facts"><div><dt>怎麼去</dt><dd>從東館走約 15 分</dd></div><div><dt>營業</dt><dd>10:00–19:00</dd></div><div><dt>冬裝</dt><dd>THE NORTH FACE、Columbia、adidas、BEAMS、niko and...</dd></div></dl></template></li>
         <li class="it" data-t="19:00"><button class="row" type="button"><span class="t">19:00</span><span class="k k-eat">晚餐</span><span class="h">明治亭</span><span class="cv" aria-hidden="true"></span></button><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=%E6%98%8E%E6%B2%BB%E4%BA%AD+%E8%BB%BD%E4%BA%95%E6%B2%A2%E3%83%97%E3%83%AA%E3%83%B3%E3%82%B9%E3%82%B7%E3%83%A7%E3%83%83%E3%83%94%E3%83%B3%E3%82%B0%E3%83%97%E3%83%A9%E3%82%B6" target="_blank" rel="noopener" aria-label="導航到 明治亭 軽井沢店"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg></a><template class="dt"><dl class="facts"><div><dt>地點</dt><dd>Outlet 味の街（輕井澤站南口）</dd></div><div><dt>營業</dt><dd>到 21:00，最後點餐約 20:30</dd></div><div><dt>招牌</dt><dd>駒之根醬汁豬排丼</dd></div></dl></template></li>
       </ol>
-    </section>
-    <section class="day" data-day="4" data-date="2026-11-26">
-      <header class="d-head"><p class="d-no">Day 4 · 11/26（四）</p><p class="d-stay">宿 APA 京成上野站前南</p></header>
-      <ol class="its">
+          </section>
+          <section class="day" data-day="4" data-date="2026-11-26" data-label="Day 4 · 11/26（四）" data-stay="APA 京成上野站前南">
+            <ol class="its">
         <li class="it" data-t="07:00"><button class="row" type="button"><span class="t">07:00</span><span class="k k-eat">早餐</span><span class="h">Karuizawa Grill</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>地點</dt><dd>東館 1F</dd></div><div><dt>預約</dt><dd>07:00，已預約</dd></div><div><dt>出示</dt><dd>早餐券或房卡，報姓名</dd></div></dl><div data-private="tc-breakfast-1126" data-label="TableCheck 預約編號（11/26 早餐）"></div></template></li>
         <li class="it" data-t="09:30"><button class="row" type="button"><span class="t">09:30</span><span class="k k-stay">退房</span><span class="h">行李寄東館櫃台</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>退房</dt><dd>12:00 前</dd></div><div><dt>行李</dt><dd>退房後可以寄放在櫃台</dd></div></dl></template></li>
         <li class="it" data-t="10:00"><button class="row" type="button"><span class="t">10:00</span><span class="k k-ski">滑雪</span><span class="h">最後一滑</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>纜車票</dt><dd>東館兌換機掃 11/26 那張 QR</dd></div><div><dt>收板</dt><dd>13:00</dd></div></dl></template></li>
@@ -256,10 +342,9 @@
         <li class="it" data-t="21:00"><div class="row"><span class="t">晚上</span><span class="k k-see">泡湯</span><span class="h">APA 大浴場</span></div></li>
         <li class="it" data-t="22:30"><div class="row"><span class="t">22:30</span><span class="k k-eat">宵夜</span><span class="h">一蘭拉麵</span></div></li>
       </ol>
-    </section>
-    <section class="day" data-day="5" data-date="2026-11-27">
-      <header class="d-head"><p class="d-no">Day 5 · 11/27（五）</p></header>
-      <ol class="its">
+          </section>
+          <section class="day" data-day="5" data-date="2026-11-27" data-label="Day 5 · 11/27（五）" data-stay="">
+            <ol class="its">
         <li class="it" data-t="07:30"><button class="row" type="button"><span class="t">07:30</span><span class="k k-eat">早餐</span><span class="h">APA 1F</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>時間</dt><dd>07:00–10:00，已含在房價</dd></div></dl></template></li>
         <li class="it" data-t="08:50"><button class="row" type="button"><span class="t">08:50</span><span class="k k-stay">退房</span><span class="h">→ 京成上野站</span><span class="cv" aria-hidden="true"></span></button><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=%E4%BA%AC%E6%88%90%E4%B8%8A%E9%87%8E%E9%A7%85" target="_blank" rel="noopener" aria-label="導航到 京成上野駅"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg></a><template class="dt"><dl class="facts"><div><dt>退房</dt><dd>10:00 前</dd></div><div><dt>路程</dt><dd>走約 5 分</dd></div></dl></template></li>
         <li class="it" data-t="09:00"><button class="row" type="button"><span class="t">09:00</span><span class="k k-move">換票</span><span class="h">Skyliner 回程</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>地點</dt><dd>京成上野站 售票機或櫃台</dd></div><div><dt>出示</dt><dd>Klook 回程 QR</dd></div><div><dt>班次</dt><dd>選 09:00–09:20 發車</dd></div><div><dt>注意</dt><dd>回程只能當天換票、當天劃位</dd></div></dl><div data-private="klook-skyliner" data-label="Klook 訂單編號（Skyliner）"></div></template></li>
@@ -268,12 +353,26 @@
         <li class="it" data-t="12:55"><button class="row" type="button"><span class="t">12:55</span><span class="k k-move">起飛</span><span class="h">MM621 → 桃園</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>登機門</dt><dd>28A，搭接駁巴士登機，早點到</dd></div><div><dt>抵達</dt><dd>16:15 桃園第一航廈</dd></div></dl></template></li>
         <li class="it" data-t="16:15"><div class="row"><span class="t">16:15</span><span class="k k-move">抵達</span><span class="h">桃園第一航廈</span></div></li>
       </ol>
-    </section>
-    <div class="pn"><button id="prev">← 前一天</button><button id="next">後一天 →</button></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- 第二層：這一項的資訊。手機從下方滑出；電腦是右欄 -->
+      <aside class="sheet" id="sheet" hidden aria-label="這一項的資訊">
+        <div class="sh-back" data-close></div>
+        <div class="sh-card" id="sh-card">
+          <div class="sh-grab" aria-hidden="true"></div>
+          <div class="sh-head">
+            <div><p class="sh-when"><span id="sh-t"></span><span id="sh-k" class="k"></span></p><h2 class="sh-title" id="sh-title"></h2></div>
+            <button class="sh-x" id="sh-x" type="button" data-close aria-label="關閉">✕</button>
+          </div>
+          <div class="sh-body" id="sh-body"></div>
+          <div class="sh-foot" id="sh-foot"><a class="sh-nav" id="sh-nav" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg><span>導航</span></a></div>
+        </div>
+      </aside>
     </div>
   </div>
 
-  <!-- ===== 訂位與票券：所有預約集中在這裡，編號只存在手機 ===== -->
   <div class="view" id="v-book">
     <div class="wrap">
     <h2 class="sec">航班</h2>
@@ -412,26 +511,15 @@
   </div>
 </main>
 
-<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sh-title">
-  <div class="sh-back" data-close></div>
-  <div class="sh-card" id="sh-card">
-    <div class="sh-grab" aria-hidden="true"></div>
-    <div class="sh-head">
-      <div><p class="sh-when"><span id="sh-t"></span><span id="sh-k" class="k"></span></p><h2 class="sh-title" id="sh-title"></h2></div>
-      <button class="sh-x" id="sh-x" type="button" data-close aria-label="關閉">✕</button>
-    </div>
-    <div class="sh-body" id="sh-body"></div>
-    <div class="sh-foot" id="sh-foot"><a class="sh-nav" id="sh-nav" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg><span>導航</span></a></div>
-  </div>
-</div>
-
 <script>
 (function () {
   'use strict';
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  var days = $$('.day'), chips = $$('.chip'), tabs = $$('.tab');
-  var cur = 1, tab = 'plan';
+  var days = $$('.day'), cards = $$('.dcard'), tabs = $$('.tab');
+  var dayv = $('#dayv'), dvBody = $('#dv-body'), sheet = $('#sheet'), shBody = $('#sh-body'), shCard = $('#sh-card');
+  var wide = window.matchMedia('(min-width: 900px)');     /* 電腦版：三欄並排，不用蓋版和滑出 */
+  var cur = 1, tab = 'plan', dayOpen = false, shOpen = false, selIt = null, lastFocus = null, skipPop = 0;
 
   /* 現在（日本時間）。網址加 ?now=2026-11-25T14:00 可以預覽旅途中的樣子 */
   var sim = (new URLSearchParams(location.search).get('now') || '').match(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/);
@@ -442,46 +530,101 @@
       .formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
     return p.year + '-' + p.month + '-' + p.day + 'T' + p.hour + ':' + p.minute;
   }
-  function shift(date, n) {
-    var d = new Date(date + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10);
-  }
-  function itemKey(it) {
-    var date = it.closest('.day').getAttribute('data-date');
-    return shift(date, Number(it.getAttribute('data-o') || 0)) + 'T' + it.getAttribute('data-t');
-  }
+  function shift(date, n) { var d = new Date(date + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  function itemKey(it) { return shift(it.closest('.day').getAttribute('data-date'), Number(it.getAttribute('data-o') || 0)) + 'T' + it.getAttribute('data-t'); }
+  function back() { skipPop++; try { history.back(); } catch (e) { skipPop--; } }
+  function lock() { document.documentElement.style.overflow = (!wide.matches && (dayOpen || shOpen)) ? 'hidden' : ''; }
 
-  function showDay(n, scroll) {
-    cur = Math.min(Math.max(n, 1), days.length);
-    days.forEach(function (d) { d.classList.toggle('on', Number(d.getAttribute('data-day')) === cur); });
-    chips.forEach(function (c) {
-      var on = Number(c.getAttribute('data-day')) === cur;
-      c.classList.toggle('on', on); c.setAttribute('aria-pressed', on ? 'true' : 'false');
-      if (on && c.scrollIntoView) c.scrollIntoView({ block: 'nearest', inline: 'center' });
-    });
-    $('#prev').disabled = cur === 1; $('#next').disabled = cur === days.length;
-    if (scroll) window.scrollTo(0, Math.min(window.scrollY, $('.mast').offsetHeight));
-    remember();
-  }
+  /* ---------- 分頁 ---------- */
   function showTab(name) {
     tab = name;
     tabs.forEach(function (t) { var on = t.getAttribute('data-tab') === name; t.classList.toggle('on', on); t.setAttribute('aria-pressed', on ? 'true' : 'false'); });
     $$('.view').forEach(function (v) { v.classList.toggle('on', v.id === 'v-' + name); });
     window.scrollTo(0, Math.min(window.scrollY, $('.mast').offsetHeight));
-    remember();
+    try { history.replaceState(history.state, '', location.pathname + location.search + '#' + name); } catch (e) {}
   }
-  function remember() { try { history.replaceState(null, '', location.pathname + location.search + '#' + tab + (tab === 'plan' ? '-' + cur : '')); } catch (e) {} }
 
-  /* 依現在時間：選當天、把過去的項目變淡、標出下一項。出發前顯示倒數，旅程結束後什麼都不標 */
-  function paintNow(first) {
+  /* ---------- 一天 ---------- */
+  function showDay(n) {
+    var prev = cur;
+    cur = Math.min(Math.max(n, 1), days.length);
+    dayv.classList.toggle('back', cur < prev);
+    days.forEach(function (d) { d.classList.toggle('on', Number(d.getAttribute('data-day')) === cur); });
+    cards.forEach(function (c) { c.classList.toggle('on', Number(c.getAttribute('data-day')) === cur); });
+    var d = days[cur - 1], stay = d.getAttribute('data-stay');
+    $('#dv-no').textContent = d.getAttribute('data-label');
+    $('#dv-stay').textContent = stay ? '宿 ' + stay : '';
+    $('#prev').disabled = cur === 1; $('#next').disabled = cur === days.length;
+    dvBody.scrollTop = 0;
+    if (wide.matches) autoSelect();
+  }
+  function openDay(n, instant) {            /* 手機：全頁展開 */
+    showDay(n);
+    if (wide.matches) return;
+    if (instant) dayv.classList.add('instant');
+    dayv.classList.add('open');
+    if (instant) { dayv.offsetHeight; dayv.classList.remove('instant'); }
+    if (!dayOpen) { dayOpen = true; try { history.pushState({ v: 'day' }, ''); } catch (e) {} }
+    lock();
+    $('.dv-x').focus({ preventScroll: true });
+  }
+  function closeDay(fromBack) {
+    if (!dayOpen) return;
+    dayOpen = false; dayv.classList.remove('open'); lock();
+    if (!fromBack) back();
+  }
+
+  /* ---------- 第二層 ---------- */
+  function fillSheet(li) {
+    var tpl = li.querySelector('template.dt'); if (!tpl) return false;
+    var k = li.querySelector('.k'), go = li.querySelector('.go');
+    $('#sh-t').textContent = li.querySelector('.t').textContent;
+    $('#sh-k').textContent = k.textContent; $('#sh-k').className = k.className;
+    $('#sh-title').textContent = li.querySelector('.h').textContent;
+    shBody.innerHTML = ''; shBody.appendChild(tpl.content.cloneNode(true)); shBody.scrollTop = 0;
+    $('#sh-foot').hidden = !go;
+    if (go) { $('#sh-nav').href = go.href; $('#sh-nav').setAttribute('aria-label', go.getAttribute('aria-label')); }
+    return true;
+  }
+  function selectItem(li) {                 /* 電腦：顯示在右欄 */
+    if (!fillSheet(li)) return;
+    if (selIt) selIt.classList.remove('sel');
+    selIt = li; li.classList.add('sel'); sheet.hidden = false;
+    shCard.classList.remove('swap'); shCard.offsetHeight; shCard.classList.add('swap');
+  }
+  function autoSelect() {
+    var d = days[cur - 1], li = d.querySelector('.it.next');
+    if (!li || !li.querySelector('template.dt')) { var r = d.querySelector('button.row'); li = r ? r.closest('.it') : null; }
+    if (li) selectItem(li);
+  }
+  function openSheet(li) {                  /* 手機：從下方滑出 */
+    if (!fillSheet(li)) return;
+    lastFocus = document.activeElement;
+    shCard.classList.remove('swap');
+    sheet.hidden = false; sheet.offsetHeight; sheet.classList.add('on');
+    $('#sh-x').focus({ preventScroll: true });
+    if (!shOpen) { shOpen = true; try { history.pushState({ v: 'sheet' }, ''); } catch (e) {} }
+    lock();
+  }
+  function closeSheet(fromBack) {
+    if (!shOpen) return;
+    shOpen = false; sheet.classList.remove('on'); lock();
+    setTimeout(function () { if (!shOpen && !wide.matches) sheet.hidden = true; }, 380);
+    if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+    if (!fromBack) back();
+  }
+
+  /* ---------- 依現在時間：把過去的項目變淡、標出下一項。出發前顯示倒數，旅程結束後什麼都不標 ---------- */
+  function paintNow() {
     var now = nowKey(), today = now.slice(0, 10), status = $('#status');
     var all = $$('.it'), firstKey = itemKey(all[0]), lastDate = days[days.length - 1].getAttribute('data-date');
     all.forEach(function (it) { it.classList.remove('past', 'next'); });
-    chips.forEach(function (c) { c.classList.remove('today'); });
+    cards.forEach(function (c) { c.classList.remove('today'); });
     status.hidden = true;
     if (today > lastDate) return null;
     if (today < firstKey.slice(0, 10)) {
       var left = Math.round((Date.parse(firstKey.slice(0, 10) + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 864e5);
-      status.innerHTML = '還有 <b>' + left + ' 天</b>出發'; status.hidden = false; return 1;
+      status.innerHTML = '還有 <b>' + left + ' 天</b>出發'; status.hidden = false; return null;
     }
     var idx = -1;
     for (var i = 0; i < all.length; i++) { if (itemKey(all[i]) <= now) idx = i; else break; }
@@ -491,66 +634,66 @@
     var n = Number(dayEl.getAttribute('data-day'));
     /* 最近開始的那一項可能還在進行，不變淡；比它更早的才變淡 */
     if (curIt) $$('.it', dayEl).forEach(function (it) { if (itemKey(it) < itemKey(curIt)) it.classList.add('past'); });
-    chips[n - 1].classList.add('today');
+    cards[n - 1].classList.add('today');
     var target = (nextIt && nextIt.closest('.day') === dayEl) ? nextIt : null;
     if (target) target.classList.add('next');
-    if (first && target) setTimeout(function () {
-      var y = target.getBoundingClientRect().top + window.scrollY - ($('.tabs').offsetHeight + $('.chips').offsetHeight + 130);
-      if (y > 0) window.scrollTo({ top: y, behavior: 'smooth' });
-    }, 60);
-    return n;
+    return { day: n, target: target };
+  }
+  function scrollToNext(target) {
+    if (!target) return;
+    setTimeout(function () {
+      if (wide.matches) { var y = target.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.4; if (y > 0) window.scrollTo({ top: y, behavior: 'smooth' }); }
+      else { var top = target.offsetTop - 130; if (top > 0) dvBody.scrollTo({ top: top, behavior: 'smooth' }); }
+    }, 80);
   }
 
-  chips.forEach(function (c) { c.addEventListener('click', function () { showDay(Number(c.getAttribute('data-day')), true); }); });
-  tabs.forEach(function (t) { t.addEventListener('click', function () { showTab(t.getAttribute('data-tab')); }); });
-  $('#prev').addEventListener('click', function () { showDay(cur - 1, true); });
-  $('#next').addEventListener('click', function () { showDay(cur + 1, true); });
-
-  /* 開啟時：旅途中直接到當天；其他時候回到上次看的地方 */
-  var m = location.hash.match(/^#(plan|book|list)(?:-(\d))?$/);
-  var todayDay = paintNow(true);
-  var inTrip = !!$('.it.next') || !!$('.chip.today');
-  if (inTrip) { showDay(todayDay); if (m && m[1] !== 'plan') showTab(m[1]); }
-  else { showDay(m && m[2] ? Number(m[2]) : (todayDay || 1)); if (m) showTab(m[1]); }
-  setInterval(function () { paintNow(false); }, 60000);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) paintNow(false); });
-
-  /* 第二層：點一項，從下方滑出這一項的完整資訊。關閉：按 ✕、點背景、往下滑、按返回鍵 */
-  var sheet = $('#sheet'), shBody = $('#sh-body'), shOpen = false, lastFocus = null;
-  function openSheet(li) {
-    var tpl = li.querySelector('template.dt'); if (!tpl) return;
-    var k = li.querySelector('.k'), go = li.querySelector('.go');
-    $('#sh-t').textContent = li.querySelector('.t').textContent;
-    $('#sh-k').textContent = k.textContent; $('#sh-k').className = k.className;
-    $('#sh-title').textContent = li.querySelector('.h').textContent;
-    shBody.innerHTML = ''; shBody.appendChild(tpl.content.cloneNode(true)); shBody.scrollTop = 0;
-    $('#sh-foot').hidden = !go;
-    if (go) { $('#sh-nav').href = go.href; $('#sh-nav').setAttribute('aria-label', go.getAttribute('aria-label')); }
-    lastFocus = document.activeElement;
-    sheet.hidden = false; document.documentElement.style.overflow = 'hidden';
-    requestAnimationFrame(function () { requestAnimationFrame(function () { sheet.classList.add('on'); }); });
-    $('#sh-x').focus({ preventScroll: true });
-    if (!shOpen) { shOpen = true; try { history.pushState({ sheet: 1 }, ''); } catch (e) {} }
-  }
-  function closeSheet(fromBack) {
-    if (!shOpen) return;
-    shOpen = false; sheet.classList.remove('on'); document.documentElement.style.overflow = '';
-    setTimeout(function () { if (!shOpen) sheet.hidden = true; }, 280);
-    if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
-    if (!fromBack) { try { history.back(); } catch (e) {} }
-  }
+  /* ---------- 操作 ---------- */
   document.addEventListener('click', function (e) {
     var t = e.target; if (!t.closest) return;
+    var c = t.closest('.dcard');
+    if (c) { var n = Number(c.getAttribute('data-day')); if (wide.matches) showDay(n); else openDay(n); return; }
     var row = t.closest('button.row');
-    if (row) { openSheet(row.closest('.it')); return; }
-    if (t.closest('[data-close]')) closeSheet(false);
+    if (row) { if (wide.matches) selectItem(row.closest('.it')); else openSheet(row.closest('.it')); return; }
+    if (t.closest('[data-close]')) { closeSheet(false); return; }
+    if (t.closest('[data-day-close]')) closeDay(false);
   });
-  window.addEventListener('popstate', function () { closeSheet(true); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(false); });
-  /* 抓著上緣往下滑就關掉 */
+  tabs.forEach(function (t) { t.addEventListener('click', function () { showTab(t.getAttribute('data-tab')); }); });
+  $('#prev').addEventListener('click', function () { showDay(cur - 1); });
+  $('#next').addEventListener('click', function () { showDay(cur + 1); });
+  /* 返回鍵：先關第二層，再關那一天 */
+  window.addEventListener('popstate', function () {
+    if (skipPop) { skipPop--; return; }
+    if (shOpen) closeSheet(true); else if (dayOpen) closeDay(true);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (shOpen) closeSheet(false); else if (dayOpen) closeDay(false);
+  });
+  /* 第二層：抓著往下滑就關掉 */
   var y0 = null;
-  $('#sh-card').addEventListener('touchstart', function (e) { y0 = shBody.scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
-  $('#sh-card').addEventListener('touchend', function (e) { if (y0 !== null && e.changedTouches[0].clientY - y0 > 70) closeSheet(false); y0 = null; }, { passive: true });
+  shCard.addEventListener('touchstart', function (e) { y0 = shBody.scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
+  shCard.addEventListener('touchend', function (e) { if (y0 !== null && e.changedTouches[0].clientY - y0 > 70) closeSheet(false); y0 = null; }, { passive: true });
+
+  /* 視窗在手機版和電腦版之間切換時，把另一種版面的狀態收乾淨 */
+  function applyMode() {
+    dayOpen = false; shOpen = false; dayv.classList.remove('open'); sheet.classList.remove('on');
+    if (selIt) { selIt.classList.remove('sel'); selIt = null; }
+    sheet.hidden = !wide.matches; lock();
+    if (wide.matches) showDay(cur);
+  }
+  if (wide.addEventListener) wide.addEventListener('change', applyMode); else wide.addListener(applyMode);
+
+  /* ---------- 開啟 ---------- */
+  var m = location.hash.match(/^#(plan|book|list)$/);
+  var st = paintNow();
+  sheet.hidden = !wide.matches;
+  if (wide.matches) { showDay(st ? st.day : 1); if (st) scrollToNext(st.target); }
+  else if (st) { openDay(st.day, true); scrollToNext(st.target); }      /* 旅途中：直接打開當天 */
+  else showDay(1);
+  if (m && m[1] !== 'plan' && !(st && !wide.matches)) showTab(m[1]);
+  requestAnimationFrame(function () { requestAnimationFrame(function () { document.body.classList.add('ready'); }); });
+  setInterval(paintNow, 60000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) paintNow(); });
 })();
 </script>
 <script src="../kit/trip-kit.js" data-slug="karuizawa-2026-11" defer></script>
