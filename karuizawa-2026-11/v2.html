@@ -173,7 +173,7 @@
 
   /* ---------- 訂位與票券、清單 ---------- */
   .sec{font-size:12px;font-weight:800;letter-spacing:.14em;color:var(--ink-3);margin:26px 0 10px}
-  .view>.wrap>.sec:first-child{margin-top:22px}
+  .col:first-child > .sec:first-child{margin-top:22px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
   .card + .card{margin-top:10px}
   .bk-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
@@ -220,15 +220,14 @@
     .sh-head{grid-template-columns:minmax(0,1fr);padding:20px 22px 12px}
     .sh-body{padding:0 22px 16px}
     .sh-foot{padding:14px 22px 18px}
-    /* 訂位與票券、清單：多欄 */
-    #v-book > .wrap,#v-list > .wrap{columns:3 300px;column-gap:26px;padding-top:8px}
-    .card,[data-kit-panel]{break-inside:avoid}
-    .sec{break-after:avoid}
-    .view>.wrap>.sec:first-child{margin-top:18px}
+    /* 訂位與票券、清單：固定三欄，每一欄都從小標題開始，頂端對齊 */
+    .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:28px;row-gap:6px;align-items:start;padding-top:26px}
+    .col > .sec:first-child,.col:first-child > .sec:first-child{margin-top:0}
   }
   @media (min-width:900px) and (max-width:1099px){
     .plan{grid-template-columns:230px minmax(0,1fr) 320px;column-gap:26px}
-    #v-book > .wrap,#v-list > .wrap{columns:2 300px}
+    .cols{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .col:nth-child(n+3) > .sec:first-child{margin-top:22px}
   }
   /* 系統設定「減少動態效果」：不位移，只留淡入淡出 */
   @media (prefers-reduced-motion:reduce){
@@ -375,6 +374,8 @@
 
   <div class="view" id="v-book">
     <div class="wrap">
+    <div class="cols">
+    <div class="col">
     <h2 class="sec">航班</h2>
     <div class="card">
       <div class="bk-h"><h3>樂桃 MM620・MM621</h3><span class="st">✅ 已開票</span></div>
@@ -382,7 +383,6 @@
       <p class="bk-l">回程 11/27（五）成田 T1 12:55 → 桃園 T1 16:15</p>
       <div data-private="peach-pnr" data-label="樂桃訂位代號"></div>
     </div>
-
     <h2 class="sec">車票</h2>
     <div class="card">
       <div class="bk-h"><h3>日豪客運 → 桃園機場</h3><span class="st">✅ 已預約</span></div>
@@ -401,7 +401,8 @@
       <p class="bk-l">11/26 あさま 620　輕井澤 15:00 → 上野 16:06</p>
       <div data-private="klook-shinkansen" data-label="Klook 訂單編號（新幹線）"></div>
     </div>
-
+    </div>
+    <div class="col">
     <h2 class="sec">住宿</h2>
     <div class="card">
       <div class="bk-h"><h3>APA 飯店〈輕井澤站前〉</h3><span class="st">✅ Agoda</span></div>
@@ -421,7 +422,8 @@
       <p class="bk-go"><a class="go go-txt" href="https://www.google.com/maps/search/?api=1&amp;query=%E3%82%A2%E3%83%91%E3%83%9B%E3%83%86%E3%83%AB+%E4%BA%AC%E6%88%90%E4%B8%8A%E9%87%8E%E9%A7%85%E5%89%8D%E5%8D%97+%E5%8F%B0%E6%9D%B1%E5%8C%BA%E4%B8%8A%E9%87%8E2-6-11" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg><span>導航</span></a></p>
       <div data-private="lodge-apa-ueno" data-label="Agoda 訂單編號"></div>
     </div>
-
+    </div>
+    <div class="col">
     <h2 class="sec">滑雪</h2>
     <div class="card">
       <div class="bk-h"><h3>纜車票（住客價）</h3><span class="st">✅ 三張</span></div>
@@ -437,7 +439,6 @@
       <p class="bk-l">11/24 10:00–13:00 · スキーセンター集合</p>
       <div data-private="klook-lesson" data-label="Klook 訂單編號（教練課）"></div>
     </div>
-
     <h2 class="sec">餐廳</h2>
     <div class="card">
       <div class="bk-h"><h3>東館早餐 Karuizawa Grill</h3><span class="st">✅ TableCheck</span></div>
@@ -446,11 +447,15 @@
       <div data-private="tc-breakfast-1126" data-label="TableCheck 預約編號（11/26 早餐）"></div>
     </div>
     </div>
+    </div>
+    </div>
   </div>
 
   <!-- ===== 清單：行李、採買、待辦 ===== -->
   <div class="view" id="v-list">
     <div class="wrap">
+    <div class="cols">
+    <div class="col">
     <h2 class="sec">出發前</h2>
     <div class="card">
       <h3 class="list-h">自備物品</h3>
@@ -473,7 +478,8 @@
         <li data-todo="qr-vjw">Visit Japan Web</li>
       </ul>
     </div>
-
+    </div>
+    <div class="col">
     <h2 class="sec">旅途中</h2>
     <div class="card">
       <h3 class="list-h">換票</h3>
@@ -501,12 +507,15 @@
         <li data-todo="shop-omiyage">伴手禮</li>
       </ul>
     </div>
-
+    </div>
+    <div class="col">
     <h2 class="sec">這支手機</h2>
     <div class="card">
       <div data-private="notes" data-label="私人備註" data-multiline data-placeholder="保單號碼、緊急聯絡電話、信用卡掛失專線…"></div>
     </div>
     <div data-kit-panel style="margin-top:10px"></div>
+    </div>
+    </div>
     </div>
   </div>
 </main>
