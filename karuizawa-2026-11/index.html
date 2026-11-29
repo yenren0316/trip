@@ -19,337 +19,225 @@
       media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap"></noscript>
 <style>
+  /* 行程頁的參考實作。規範見 AGENTS.md「頁面格式」，新行程從這個檔案複製樣式和 script。
+     手機：每天一張卡片 → 點一天全頁展開 → 點一項從下方滑出第二層。
+     電腦（900px 以上）：三欄並排（每天｜當天行程｜這一項的資訊）。內容只有一份，兩種版面都用同一份 HTML。 */
   :root{
     color-scheme: light only;
-    /* 紙・雪・夜 */
-    --paper:#FBFBF9;
-    --card:#FFFFFF;
-    --ink:#11171D;
-    --ink-2:#4B555E;
-    --ink-3:#8C959D;
-    --line:#E4E7E5;
-    --line-soft:#EFF1EF;
-    --wash:#F3F6F6;
-    /* 節點色（只在小面積使用） */
-    --indigo:#2C5282;
-    --teal:#1D6E86;
-    --pine:#2F6B52;
-    --copper:#A0643A;
-    --plum:#6A4E88;
-    --slate:#77828C;
-    --gold:#8A6A2F;
-    --r:12px;
-    --navh:53px;
-    --maxw:980px;
+    --paper:#FBFBF9; --card:#FFFFFF; --ink:#11171D; --ink-2:#4B555E; --ink-3:#8C959D;
+    --line:#E4E7E5; --line-soft:#EFF1EF; --wash:#F3F6F6; --night:#14293C;
+    --indigo:#2C5282; --teal:#1D6E86; --pine:#2F6B52;
+    --r:12px; --tabh:49px; --maxw:680px; --gut:20px;
     --ease:cubic-bezier(.22,.61,.36,1);
-    --ease-soft:cubic-bezier(.4,0,.2,1);
+    --mv:10px; --mvx:20px; --mvy:30px;      /* 過渡動畫的位移量；系統設定「減少動態效果」時歸零，只留淡入 */
     --sans:"Manrope","PingFang TC","Hiragino Sans","Noto Sans TC","Microsoft JhengHei",system-ui,-apple-system,sans-serif;
-    --disp:var(--sans);
-    --mono:var(--sans);
     /* 共用小工具（../kit/trip-kit.js）的配色 */
-    --kit-accent:var(--pine);
-    --kit-ink:var(--ink);
-    --kit-ink-2:var(--ink-2);
-    --kit-muted:var(--ink-3);
-    --kit-line:var(--line);
-    --kit-line-soft:var(--line-soft);
-    --kit-line-strong:#C3CBD1;
-    --kit-card:var(--card);
-    --kit-ink-solid:#14293C;
-    --kit-radius:var(--r);
+    --kit-accent:var(--pine); --kit-ink:var(--ink); --kit-ink-2:var(--ink-2); --kit-muted:var(--ink-3);
+    --kit-line:var(--line); --kit-line-soft:var(--line-soft); --kit-line-strong:#C3CBD1;
+    --kit-card:var(--card); --kit-ink-solid:var(--night); --kit-radius:var(--r);
   }
   *{margin:0;padding:0;box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
-  body{
-    background:var(--paper);color:var(--ink);
-    font-family:var(--sans);font-size:15px;line-height:1.75;
-    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
-    overflow-x:hidden;
-  }
-  button{font-family:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
-  .m-kick,.mf .c,.mf .t,.eyebrow,.label,.sp .s,.c-tag,.c-when,.fl .c,.fl .t,.dno,.tl-t,
-  .l-chk,.l-area,.step-t,.tbl .lbl,.tbl .num,.dc-no,.dc-date,.sheet-no,.sheet-date{font-variant-numeric:tabular-nums}
+  body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.6;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:hidden}
+  button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+  a{color:inherit}
   b{font-weight:700}
-  .wrap{width:100%;max-width:var(--maxw);margin:0 auto;padding:0 26px}
-  .star{color:var(--gold);font-weight:700}
+  .wrap{width:100%;max-width:var(--maxw);margin:0 auto;padding:0 var(--gut)}
+  :focus-visible{outline:2px solid var(--indigo);outline-offset:2px}
 
-  /* ========== 報頭 ========== */
-  .mast{
-    background:linear-gradient(168deg,#0D1B27 0%,#14293C 52%,#1C334A 100%);
-    color:#fff;position:relative;overflow:hidden;
-    padding:calc(36px + env(safe-area-inset-top,0px)) 0 30px;
-  }
-  .mast::after{
-    content:"";position:absolute;inset:0;pointer-events:none;
-    background:
-      radial-gradient(120% 80% at 8% 0%, rgba(255,255,255,.10) 0, transparent 52%),
-      radial-gradient(100% 70% at 96% 100%, rgba(120,190,220,.12) 0, transparent 48%);
-  }
-  .mast>*{position:relative;z-index:1}
-  .m-kick{font-family:var(--mono);font-size:10.5px;letter-spacing:.3em;text-transform:uppercase;color:#93AABE;font-weight:500}
-  .m-title{font-family:var(--disp);font-size:44px;font-weight:800;letter-spacing:.06em;line-height:1.1;margin:14px 0 8px}
-  .m-sub{font-size:13px;color:#BBCADA;letter-spacing:.05em}
-  .m-rule{height:1px;background:linear-gradient(90deg,rgba(255,255,255,.3),rgba(255,255,255,.02));margin:22px 0 18px}
-  .m-flights{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .mf{border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.045);border-radius:10px;padding:13px 15px}
-  .mf .c{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:#E2B877;font-weight:600}
-  .mf .r{font-size:14.5px;font-weight:700;margin:5px 0 2px;letter-spacing:.02em}
-  .mf .t{font-family:var(--mono);font-size:12px;color:#A9BACA}
+  /* ---------- 報頭 ---------- */
+  .mast{background:linear-gradient(168deg,#0D1B27 0%,#14293C 55%,#1C334A 100%);color:#fff;
+    padding:calc(18px + env(safe-area-inset-top,0px)) 0 16px}
+  .m-kick{font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:#93AABE;font-weight:600;font-variant-numeric:tabular-nums}
+  .m-title{font-size:25px;font-weight:800;letter-spacing:.05em;line-height:1.2;margin-top:4px}
 
-  /* ========== 導覽 ========== */
-  .nav{
-    position:sticky;top:0;z-index:30;
-    background:rgba(251,251,249,.88);
-    -webkit-backdrop-filter:saturate(1.5) blur(14px);backdrop-filter:saturate(1.5) blur(14px);
-    border-bottom:1px solid var(--line);
-  }
-  .nav-in{position:relative;display:flex;gap:2px;max-width:var(--maxw);margin:0 auto;padding:0 26px;overflow-x:auto;scrollbar-width:none}
-  .nav-in::-webkit-scrollbar{display:none}
-  .nav-i{
-    position:relative;z-index:1;flex:0 0 auto;border:0;background:none;cursor:pointer;
-    font-size:14px;font-weight:600;letter-spacing:.08em;color:var(--ink-3);
-    padding:15px 14px 13px;white-space:nowrap;
-    transition:color .26s var(--ease-soft);
-  }
-  .nav-i.on{color:var(--ink)}
-  @media (hover:hover) and (pointer:fine){.nav-i:hover{color:var(--ink-2)}}
-  .nav-ind{
-    position:absolute;left:0;bottom:0;height:2px;width:0;background:var(--ink);border-radius:2px;
-    transition:transform .38s var(--ease), width .38s var(--ease);
-  }
-
-  /* 從主畫面打開：狀態列蓋在頁面上，導覽列停在它下方，狀態列底下補一條報頭色 */
-  @media (display-mode: standalone){
-    .nav{top:env(safe-area-inset-top,0px)}
-    body::before{
-      content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:150;
-      background:rgba(13,27,39,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
-    }
-  }
-
-  /* ========== 視圖切換 ========== */
-  .main{padding-block:34px 76px;overflow-anchor:none}
-  .view{display:none;opacity:1;transform:none;transition:opacity .3s var(--ease-soft), transform .3s var(--ease-soft)}
+  /* ---------- 分頁 ---------- */
+  .tabs{position:sticky;top:0;z-index:30;background:rgba(251,251,249,.92);
+    -webkit-backdrop-filter:saturate(1.5) blur(14px);backdrop-filter:saturate(1.5) blur(14px);border-bottom:1px solid var(--line)}
+  .tabs .wrap{display:flex;gap:4px}
+  .tab{flex:1 1 0;border:0;background:none;cursor:pointer;height:var(--tabh);font-size:14.5px;font-weight:700;letter-spacing:.06em;
+    color:var(--ink-3);border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .25s var(--ease),border-color .25s var(--ease)}
+  .tab.on{color:var(--ink);border-bottom-color:var(--ink)}
+  .view{display:none;padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
   .view.on{display:block}
-  .view.pre{opacity:0;transform:translateY(10px)}
-  .view.out{opacity:0;transform:translateY(-5px)}
-  @keyframes bootIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-  .boot{animation:bootIn .55s var(--ease) both}
-
-  /* ========== 標題區 ========== */
-  .v-head{margin-bottom:28px}
-  .eyebrow{font-family:var(--mono);font-size:10.5px;letter-spacing:.3em;text-transform:uppercase;color:var(--ink-3);font-weight:500}
-  .v-title{font-family:var(--disp);font-size:32px;font-weight:800;letter-spacing:.02em;margin:11px 0 0;line-height:1.25}
-  .lede{font-size:14.5px;color:var(--ink-2);margin-top:13px;max-width:64ch}
-  .hint{font-size:12.5px;color:var(--ink-3);margin-top:11px}
-  .sec-h{font-family:var(--disp);font-size:19px;font-weight:800;letter-spacing:.02em;margin:38px 0 15px}
-  .sec-h:first-child{margin-top:0}
-  .label{font-family:var(--mono);font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--ink-3);font-weight:500;margin:36px 0 14px}
-
-  /* ========== 路線脊線 ========== */
-  .spine{display:flex;margin:28px 0 26px}
-  .sp{flex:1;text-align:center;position:relative;padding-top:24px}
-  .sp::before{content:"";position:absolute;top:6px;left:-50%;width:100%;height:1px;background:var(--line)}
-  .sp:first-child::before{display:none}
-  .sp .d{position:absolute;top:0;left:50%;margin-left:-6px;width:12px;height:12px;border-radius:50%;background:var(--paper);border:2px solid var(--a)}
-  .sp .n{display:block;font-size:13px;font-weight:700;letter-spacing:.02em}
-  .sp .s{display:block;font-family:var(--mono);font-size:10px;color:var(--ink-3);margin-top:2px}
-
-  /* ========== 條件標籤 ========== */
-  .facts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:28px}
-  .facts span{font-size:12.5px;color:var(--ink-2);border:1px solid var(--line);border-radius:999px;padding:5px 13px;background:var(--card)}
-
-  /* ========== 卡片 ========== */
-  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(228px,1fr));gap:14px}
-  .card{
-    display:flex;flex-direction:column;align-items:flex-start;text-align:left;width:100%;font:inherit;cursor:pointer;
-    background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;
-    transition:border-color .28s var(--ease-soft), box-shadow .3s var(--ease-soft), transform .3s var(--ease);
+  /* 從主畫面打開：狀態列蓋在頁面上，分頁列停在它下方，狀態列底下補一條報頭色 */
+  @media (display-mode: standalone){
+    .tabs{top:env(safe-area-inset-top,0px)}
+    body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:150;
+      background:rgba(13,27,39,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
   }
-  @media (hover:hover) and (pointer:fine){
-    .card:hover{border-color:#CBD3D9;box-shadow:0 8px 26px rgba(16,32,46,.075);transform:translateY(-2px)}
-    .card:hover .go{opacity:1}
-  }
-  .card:active{border-color:#C4CDD4}
-  .c-tag{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--a)}
-  .c-tag::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--a)}
-  .card h3{font-family:var(--disp);font-size:18px;font-weight:800;letter-spacing:.01em;margin:10px 0 3px}
-  .c-when{font-family:var(--mono);font-size:10.5px;color:var(--ink-3);letter-spacing:.03em}
-  .c-body{font-size:12.5px;color:var(--ink-2);line-height:1.65;margin-top:11px}
-  .c-foot{font-size:11.5px;font-weight:700;color:var(--a);margin-top:auto;padding-top:11px;border-top:1px solid var(--line-soft);width:100%}
-  .c-body{margin-bottom:12px}
-  .go{font-size:11px;font-weight:700;color:var(--ink-3);margin-top:8px;opacity:0;transition:opacity .26s var(--ease-soft)}
 
-  /* ========== 航班 ========== */
-  .flights{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
-  .fl{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:17px 19px}
-  .fl .c{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:var(--indigo);font-weight:600}
-  .fl .r{font-family:var(--disp);font-size:18.5px;font-weight:800;margin:7px 0 4px;letter-spacing:.02em}
-  .fl .t{font-family:var(--mono);font-size:12.5px;color:var(--ink-3)}
+  /* ---------- 過渡動畫：切換分頁、切換天都淡入滑進來 ---------- */
+  @keyframes viewIn{from{opacity:0;transform:translateY(var(--mv))}to{opacity:1;transform:none}}
+  @keyframes dayNext{from{opacity:0;transform:translateX(var(--mvx))}to{opacity:1;transform:none}}
+  @keyframes dayPrev{from{opacity:0;transform:translateX(calc(var(--mvx) * -1))}to{opacity:1;transform:none}}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  /* 注意：動畫不能加在蓋版元素（.dayv、.sheet）的外層。外層有 transform 時，position:fixed 會改成對著那一層定位，蓋不住報頭 */
+  body.ready .view.on > .wrap:not(.plan),body.ready .view.on .days{animation:viewIn .34s var(--ease)}
+  body.ready .day.on{animation:dayNext .32s var(--ease)}
+  body.ready .dayv.back .day.on{animation-name:dayPrev}
+  .sh-card.swap .sh-head,.sh-card.swap .sh-body,.sh-card.swap .sh-foot{animation:fadeIn .26s var(--ease) both}
 
-  /* ========== 提示框 ========== */
-  .box{background:var(--wash);border-radius:var(--r);padding:16px 19px;font-size:13px;line-height:1.75;color:#33444F;margin-top:18px}
-  .box b{color:#16242E}
-  .box.plain{background:var(--card);border:1px solid var(--line);color:var(--ink-2)}
-  .box.plain b{color:var(--ink)}
+  /* ---------- 行程：每天一張卡片 ---------- */
+  .days{display:grid;gap:10px;padding-top:16px}
+  .status{font-size:13px;color:var(--ink-2);background:var(--wash);border-radius:10px;padding:9px 13px}
+  .status b{color:var(--ink)}
+  .status[hidden]{display:none}
+  .dcard{display:grid;grid-template-columns:minmax(0,1fr) 12px;column-gap:12px;align-items:center;width:100%;text-align:left;cursor:pointer;
+    border:1px solid var(--line);background:var(--card);border-radius:14px;padding:14px 16px 13px;
+    transition:transform .18s var(--ease),border-color .25s var(--ease),background .25s var(--ease),color .25s var(--ease)}
+  .dcard:active{transform:scale(.985)}
+  .dc-top{grid-column:1;display:flex;align-items:center;gap:9px;font-variant-numeric:tabular-nums}
+  .dc-top b{font-size:11.5px;font-weight:800;letter-spacing:.08em;color:#fff;background:var(--night);border-radius:5px;padding:2px 8px}
+  .dc-top span{font-size:12.5px;font-weight:700;color:var(--ink-3)}
+  .dc-today{display:none;font-style:normal;font-size:11.5px;font-weight:800;color:var(--teal)}
+  .dcard.today{border-color:var(--teal)}
+  .dcard.today .dc-today{display:inline}
+  .dc-ttl{grid-column:1;font-size:16.5px;font-weight:800;letter-spacing:.01em;line-height:1.4;margin-top:7px;word-break:keep-all;overflow-wrap:anywhere}
+  .dc-stay{grid-column:1;font-size:12.5px;color:var(--ink-2);margin-top:1px}
+  .dcard .cv{grid-column:2;grid-row:1 / span 3}
+  .cv{justify-self:end;width:7px;height:7px;border-right:1.7px solid #B6BEC5;border-bottom:1.7px solid #B6BEC5;transform:rotate(-45deg)}
 
-  /* ========== 待辦 ========== */
-  .notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(244px,1fr));gap:13px}
-  .note{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
-  .note h4{font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px;margin-bottom:7px}
-  .note h4::before{content:"";width:6px;height:6px;background:var(--gold);transform:rotate(45deg)}
-  .note p{font-size:12.5px;color:var(--ink-2);line-height:1.65}
-  .note .kit-list{margin-top:6px}
-  .note li[data-todo]{font-size:12.5px;color:var(--ink-2)}
-  .note li[data-todo][data-checked]{color:var(--ink-3)}
-  .note li[data-todo] b{color:var(--ink)}
-  .note li[data-todo][data-checked] b{color:inherit}
+  /* ---------- 行程：一天全頁展開（手機蓋住整個畫面，不留報頭和分頁列）---------- */
+  .dayv{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:var(--paper);
+    opacity:0;transform:translateY(var(--mvy));visibility:hidden;
+    transition:opacity .28s var(--ease),transform .36s var(--ease),visibility 0s linear .36s}
+  .dayv.open{opacity:1;transform:none;visibility:visible;transition-delay:0s}
+  .dayv.instant{transition:none}
+  .dv-bar{flex:0 0 auto;display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;column-gap:12px;
+    padding:calc(9px + env(safe-area-inset-top,0px)) var(--gut) 9px;border-bottom:1px solid var(--line);background:var(--paper)}
+  .dv-x,.dv-nav button,.sh-x{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);
+    color:var(--ink-2);cursor:pointer;transition:background .2s var(--ease),opacity .2s var(--ease)}
+  .dv-x,.sh-x{font-size:15px;line-height:1}
+  .dv-nav{display:flex;gap:8px}
+  .dv-nav button[disabled]{opacity:.3;cursor:default}
+  .dv-nav .cv{justify-self:center;border-color:var(--ink-2);margin-left:-3px}
+  .dv-nav .cv.l{transform:rotate(135deg);margin-left:3px}
+  .dv-no{font-size:16px;font-weight:800;letter-spacing:.02em;line-height:1.3;font-variant-numeric:tabular-nums}
+  .dv-stay{font-size:12px;color:var(--ink-2);line-height:1.3}
+  .dv-body{position:relative;flex:1 1 auto;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+    padding:0 var(--gut) calc(48px + env(safe-area-inset-bottom,0px))}
+  .day{display:none}
+  .day.on{display:block}
 
-  /* ========== 每日行程 ========== */
-  /* 每日索引卡 */
-  .daystore{display:none}
-  .dlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}
-  .dcard{
-    display:flex;flex-direction:column;align-items:flex-start;text-align:left;width:100%;font:inherit;cursor:pointer;
-    background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;
-    transition:border-color .28s var(--ease-soft), box-shadow .3s var(--ease-soft), transform .3s var(--ease);
-  }
-  @media (hover:hover) and (pointer:fine){
-    .dcard:hover{border-color:#CBD3D9;box-shadow:0 8px 26px rgba(16,32,46,.075);transform:translateY(-2px)}
-    .dcard:hover .dc-go{color:var(--a)}
-  }
-  .dcard:active{border-color:#C4CDD4}
-  .dc-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  .dc-no{font-size:10.5px;font-weight:800;letter-spacing:.14em;color:#fff;background:var(--a);padding:4px 10px;border-radius:5px}
-  .dc-date{font-size:12px;font-weight:600;color:var(--ink-3);letter-spacing:.02em}
-  .dc-title{font-family:var(--disp);font-size:17.5px;font-weight:800;letter-spacing:.01em;margin:12px 0 6px;line-height:1.5}
-  .dc-line{font-size:12.5px;color:var(--ink-2);line-height:1.7}
-  .dc-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;
-    margin-top:auto;padding-top:12px;border-top:1px solid var(--line-soft);font-size:11.5px;color:var(--ink-3)}
-  .dc-go{font-weight:800;color:var(--ink-3);white-space:nowrap;transition:color .26s var(--ease-soft)}
-
-  .day{padding-bottom:36px}
-
-  /* 滿版單日 */
-  .sheet{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;background:var(--paper);
-    opacity:0;transform:translateY(14px);
-    transition:opacity .26s var(--ease-soft), transform .3s var(--ease)}
-  .sheet.open{opacity:1;transform:none}
-  .sheet[hidden]{display:none}
-  body.locked{overflow:hidden}
-  .sheet-bar{flex:0 0 auto;display:flex;align-items:center;gap:12px;
-    padding:calc(11px + env(safe-area-inset-top,0px)) 18px 11px;
-    background:rgba(251,251,249,.94);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
-    border-bottom:1px solid var(--line)}
-  .sheet-x{display:flex;align-items:center;justify-content:center;flex:0 0 auto;width:38px;height:38px;
-    border:1px solid var(--line);background:var(--card);border-radius:50%;cursor:pointer;
-    transition:background .24s var(--ease-soft), border-color .24s var(--ease-soft)}
-  .sheet-x svg{width:18px;height:18px;stroke:var(--ink);fill:none;stroke-width:2.2;stroke-linecap:round}
-  @media (hover:hover) and (pointer:fine){.sheet-x:hover{background:var(--wash);border-color:#CBD3D9}}
-  .sheet-id{display:flex;align-items:center;gap:9px;min-width:0}
-  .sheet-no{font-size:10.5px;font-weight:800;letter-spacing:.14em;color:#fff;background:var(--a);padding:4px 10px;border-radius:5px;white-space:nowrap}
-  .sheet-date{font-size:12.5px;font-weight:600;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .sheet-nav{margin-left:auto;display:flex;gap:7px;flex:0 0 auto}
-  .sheet-nav button{width:38px;height:38px;border:1px solid var(--line);background:var(--card);border-radius:10px;
-    font-size:17px;font-weight:700;color:var(--ink-2);cursor:pointer;line-height:1;
-    transition:background .24s var(--ease-soft), color .24s var(--ease-soft), opacity .24s var(--ease-soft)}
-  .sheet-nav button:disabled{opacity:.32;cursor:default}
-  @media (hover:hover) and (pointer:fine){.sheet-nav button:not(:disabled):hover{background:var(--wash);color:var(--ink)}}
-  .sheet-body{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;
-    padding:24px 20px calc(46px + env(safe-area-inset-bottom,0px));
-    opacity:1;transition:opacity .16s var(--ease-soft)}
-  .sheet-body.fade{opacity:0}
-  .sheet-in{max-width:720px;margin:0 auto}
-  .sheet .day{padding-bottom:0}
-  .sheet .dhead{display:none}
-  .sheet .dtitle{margin-top:0;font-size:25px}
-  @media (max-width:760px){.sheet-body{padding:20px 18px calc(40px + env(safe-area-inset-bottom,0px))}.sheet .dtitle{font-size:21px}}
-  .dhead{display:flex;flex-wrap:wrap;align-items:center;gap:11px}
-  .dno{font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.14em;color:#fff;background:var(--a);padding:4px 10px;border-radius:5px}
-  .ddate{font-size:12.5px;font-weight:600;color:var(--ink-3);letter-spacing:.03em}
-  .dtitle{font-family:var(--disp);font-size:23px;font-weight:800;letter-spacing:.01em;margin:13px 0 0}
-  .dmove{font-size:13px;color:var(--ink-2);line-height:1.7;margin-top:11px;padding-left:13px;border-left:2px solid var(--a)}
-  .tl{list-style:none;position:relative;margin-top:22px}
-  .tl::before{content:"";position:absolute;left:66px;top:14px;bottom:14px;width:1px;background:var(--line)}
-  .tl li{position:relative;display:grid;grid-template-columns:54px 1fr;gap:26px;padding:9px 0}
-  .tl li::after{content:"";position:absolute;left:62px;top:18px;width:9px;height:9px;border-radius:50%;background:var(--paper);border:1.5px solid var(--a);opacity:.55}
-  .tl-t{font-family:var(--mono);font-size:11.5px;font-weight:600;color:var(--ink-3);text-align:right;padding-top:4px;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:break-word}
-  .tl-b{font-size:14.5px;line-height:1.75}
-  .k{display:inline-block;font-size:11px;font-weight:700;padding:1.5px 8px;border-radius:5px;margin-right:8px;vertical-align:2px;letter-spacing:.02em}
+  /* ---------- 行程第一層：每一項一行（時間｜標籤｜名稱｜導航）。有「›」的可以點開第二層 ---------- */
+  .its{list-style:none}
+  .it{display:grid;grid-template-columns:minmax(0,1fr) 38px;column-gap:8px;align-items:center;border-top:1px solid var(--line-soft);position:relative;z-index:0}
+  .it:first-child{border-top:0}
+  .row{display:grid;grid-template-columns:44px 54px minmax(0,1fr) 12px;column-gap:10px;align-items:center;width:100%;min-height:54px;padding:8px 0;
+    border:0;border-radius:8px;background:none;text-align:left;font:inherit;color:inherit}
+  button.row{cursor:pointer;transition:background .18s var(--ease)}
+  button.row:active{background:var(--wash)}
+  .t{font-size:13px;font-weight:700;color:var(--ink-3);font-variant-numeric:tabular-nums;text-align:right;line-height:1.3;word-break:keep-all}
+  .k{justify-self:start;font-size:11px;font-weight:700;letter-spacing:.03em;padding:2px 7px;border-radius:5px;white-space:nowrap}
   .k-move{background:rgba(44,82,130,.1);color:#24476F}
   .k-eat{background:rgba(160,100,58,.12);color:#8A5330}
   .k-see{background:rgba(47,107,82,.12);color:#265A45}
   .k-ski{background:rgba(29,110,134,.12);color:#175C71}
   .k-stay{background:rgba(119,130,140,.14);color:#5C666F}
-  .dfoot{margin-top:20px;padding-top:14px;border-top:1px solid var(--line-soft);font-size:12.5px;color:var(--ink-2)}
-  .dfoot b{color:var(--a)}
-
-  /* ========== 住宿 ========== */
-  .lodges{display:grid;gap:14px}
-  .lodge{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px 22px}
-  .l-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
-  .l-chk{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.06em;color:#fff;background:var(--a);padding:3px 10px;border-radius:999px}
-  .l-when{font-size:12.5px;font-weight:600;color:var(--ink-2)}
-  .l-area{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--a)}
-  .l-name{font-family:var(--disp);font-size:18.5px;font-weight:800;letter-spacing:.01em;margin:7px 0 9px}
-  .l-desc{font-size:13.5px;color:var(--ink-2);line-height:1.75}
-  .l-pick{font-size:12px;font-weight:700;color:var(--gold);margin-top:12px}
-
-  /* ========== 步驟 ========== */
-  .steps{display:grid;gap:12px}
-  .step{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:15px 18px}
-  .step-t{font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:.05em;color:var(--a)}
-  .step-d{font-size:13.5px;line-height:1.8;margin-top:6px}
-  .step-n{font-size:12px;color:var(--ink-3);line-height:1.7;margin-top:8px}
-
-  /* ========== 地圖按鈕 ========== */
-  .gmap{
-    display:inline-flex;align-items:center;gap:4px;margin:2px 2px 2px 0;padding:3px 10px;
-    border-radius:6px;background:rgba(44,82,130,.07);color:#24476F;
-    font-size:13px;font-weight:700;text-decoration:none;line-height:1.5;
-    -webkit-tap-highlight-color:transparent;
-    transition:background .24s var(--ease-soft), color .24s var(--ease-soft);
+  .h{font-size:15.5px;font-weight:700;letter-spacing:.01em;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
+  .go{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);
+    color:var(--indigo);text-decoration:none;transition:background .2s var(--ease),border-color .2s var(--ease)}
+  .go svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
+  .go-txt{display:inline-flex;gap:6px;width:auto;height:32px;margin:0;padding:0 12px 0 10px;border-radius:999px;font-size:12.5px;font-weight:700}
+  .go-txt svg{width:14px;height:14px}
+  @media (hover:hover) and (pointer:fine){
+    .go:hover{background:rgba(44,82,130,.08);border-color:#C5D2E0}
+    button.row:hover,.dv-x:hover,.dv-nav button:not([disabled]):hover,.sh-x:hover{background:var(--wash)}
+    .dcard:hover{border-color:#C5D2E0}
   }
-  @media (hover:hover) and (pointer:fine){.gmap:hover{background:rgba(44,82,130,.14);color:#1B3A5E}}
+  /* 當天：過去的變淡，下一項標出來 */
+  .it.past .t,.it.past .k,.it.past .h,.it.past .cv,.it.past .go{opacity:.42}
+  .it.next::before{content:"";position:absolute;left:-12px;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--teal)}
+  .it.next .t{color:var(--teal)}
 
-  /* ========== 表格 ========== */
-  .scroll-x{overflow-x:auto;-webkit-overflow-scrolling:touch}
-  .tbl{width:100%;min-width:520px;border-collapse:collapse;font-size:13.5px;background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
-  .tbl th{text-align:left;font-size:10.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);padding:12px 16px;background:#F6F8F7;border-bottom:1px solid var(--line)}
-  .tbl th:last-child{text-align:right}
-  .tbl td{padding:13px 16px;border-top:1px solid var(--line-soft);vertical-align:top}
-  .tbl tbody tr:first-child td{border-top:none}
-  .tbl .lbl{font-family:var(--mono);font-size:11px;color:var(--ink-3);white-space:nowrap}
-  .tbl .seg{font-weight:700}
-  .tbl .num{font-family:var(--mono);text-align:right;white-space:nowrap;font-weight:600}
-  .tbl tfoot td{background:#F6F8F7;font-weight:700;border-top:1px solid var(--line)}
+  /* ---------- 行程第二層：這一項「照著做就能完成」的資訊（手機從下方滑出）---------- */
+  .sheet{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-end;justify-content:center}
+  .sheet[hidden]{display:none}
+  .sh-back{position:absolute;inset:0;background:rgba(13,27,39,.42);opacity:0;transition:opacity .28s var(--ease)}
+  .sh-card{position:relative;width:100%;max-width:680px;max-height:86vh;max-height:86dvh;display:flex;flex-direction:column;background:var(--card);
+    border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(13,27,39,.18);transform:translateY(102%);transition:transform .36s var(--ease)}
+  .sheet.on .sh-back{opacity:1}
+  .sheet.on .sh-card{transform:none}
+  .sh-grab{flex:0 0 auto;width:38px;height:4px;border-radius:4px;background:#D5DADD;margin:9px auto 0}
+  .sh-head{flex:0 0 auto;display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:10px;align-items:start;padding:12px var(--gut) 12px}
+  .sh-when{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:700;color:var(--ink-3);font-variant-numeric:tabular-nums}
+  .sh-title{font-size:21px;font-weight:800;letter-spacing:.01em;line-height:1.35;margin-top:5px}
+  .sh-body{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 var(--gut) 14px}
+  .facts > div{display:grid;grid-template-columns:62px minmax(0,1fr);column-gap:14px;padding:11px 0;border-top:1px solid var(--line-soft)}
+  .facts > div:has(dt:empty){border-top:0;padding-top:0}
+  .facts dt{font-size:12.5px;font-weight:700;color:var(--ink-3);padding-top:2px}
+  .facts dd{font-size:15px;line-height:1.55}
+  .sh-foot{flex:0 0 auto;padding:12px var(--gut) calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line-soft)}
+  .sh-foot[hidden]{display:none}
+  .sh-nav{display:flex;align-items:center;justify-content:center;gap:8px;height:48px;border-radius:12px;background:var(--night);color:#fff;text-decoration:none;font-size:15px;font-weight:700;letter-spacing:.04em}
+  .sh-nav svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
 
-  /* ========== 頁尾 ========== */
-  .foot{border-top:1px solid var(--line);margin-top:10px;padding:26px 0 calc(34px + env(safe-area-inset-bottom,0px));font-size:11.5px;color:var(--ink-3);letter-spacing:.04em}
+  /* ---------- 訂位與票券、清單 ---------- */
+  .sec{font-size:12px;font-weight:800;letter-spacing:.14em;color:var(--ink-3);margin:26px 0 10px}
+  .col:first-child > .sec:first-child{margin-top:22px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+  .card + .card{margin-top:10px}
+  .bk-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .bk-h h3{font-size:15px;font-weight:800;letter-spacing:.01em;line-height:1.45}
+  .st{flex:0 0 auto;font-size:11px;font-weight:700;color:var(--pine);white-space:nowrap}
+  .bk-l{font-size:13px;line-height:1.7;color:var(--ink-2);margin-top:3px;font-variant-numeric:tabular-nums}
+  .bk-go{margin-top:10px}
+  .card h3.list-h{font-size:14.5px;font-weight:800}
+  .card li[data-todo]{font-size:14px;padding-top:8px;padding-bottom:8px}
+  .card li[data-todo] > .kit-check{top:9px}
 
-  /* ========== 手機 ========== */
-  @media (max-width:760px){
-    :root{--navh:49px}
-    .wrap{padding:0 18px}
-    .mast{padding-top:calc(26px + env(safe-area-inset-top,0px));padding-bottom:24px}
-    .m-title{font-size:33px;letter-spacing:.05em}
-    .m-rule{margin:17px 0 14px}
-    .m-flights{grid-template-columns:1fr}
-    .nav-in{padding:0 18px}
-    .nav-i{font-size:13.5px;padding:13px 12px 11px}
-    .main{padding-block:26px 56px}
-    .v-title{font-size:26px}
-    .flights{grid-template-columns:1fr}
-    .dtitle{font-size:20.5px}
-    .tl::before{left:55px}
-    .tl li{grid-template-columns:46px 1fr;gap:20px}
-    .tl li::after{left:51px}
-    .tl-b{font-size:14px}
-    .spine .n{font-size:12px}
+  /* ========== 電腦版（900px 以上）：用橫向空間，三欄並排，不用蓋版和滑出 ========== */
+  @media (min-width:900px){
+    :root{--maxw:1200px;--gut:32px}
+    .mast{padding:26px 0 22px}
+    .m-title{font-size:32px}
+    .tabs .wrap{gap:6px}
+    .tab{flex:0 0 auto;padding:0 22px}
+    .plan{display:grid;grid-template-columns:268px minmax(0,1fr) 372px;column-gap:34px;align-items:start;padding-top:26px}
+    body.ready .view.on .plan{animation:viewIn .34s var(--ease)}      /* 電腦版沒有蓋版元素，三欄一起淡入 */
+    body.ready .view.on .days{animation:none}
+    /* 左欄：每天。選到的那天反白 */
+    .days{padding-top:0;position:sticky;top:calc(var(--tabh) + 26px)}
+    .dcard{padding:12px 14px 11px;border-radius:12px}
+    .dc-ttl{font-size:15px;margin-top:6px}
+    .dcard.on{background:var(--night);border-color:var(--night);color:#fff}
+    .dcard.on .dc-top b{background:rgba(255,255,255,.16)}
+    .dcard.on .dc-top span,.dcard.on .dc-stay{color:#B9C8D6}
+    .dcard.on .dc-today{color:#8FD0E0}
+    .dcard.on .cv{border-color:#8FA3B5}
+    /* 中欄：當天行程，直接排在頁面上 */
+    .dayv{position:static;z-index:auto;display:block;background:none;opacity:1;transform:none;visibility:visible;transition:none}
+    .dv-bar{grid-template-columns:minmax(0,1fr) auto;padding:2px 0 14px;background:none}
+    .dv-x{display:none}
+    .dv-no{font-size:20px}
+    .dv-stay{font-size:13px;margin-top:2px}
+    .dv-body{overflow:visible;padding:0}
+    .it.sel::after{content:"";position:absolute;inset:3px -12px;border-radius:10px;background:var(--wash);z-index:-1}
+    .it.next::before{left:-22px}
+    /* 右欄：這一項的資訊，常駐 */
+    .sheet,.sheet[hidden]{display:block;position:sticky;inset:auto;top:calc(var(--tabh) + 26px);z-index:auto}
+    .sh-back,.sh-grab,.sh-x{display:none}
+    .sh-card{max-width:none;max-height:calc(100vh - var(--tabh) - 52px);border:1px solid var(--line);border-radius:14px;box-shadow:none;transform:none;transition:none}
+    .sh-head{grid-template-columns:minmax(0,1fr);padding:20px 22px 12px}
+    .sh-body{padding:0 22px 16px}
+    .sh-foot{padding:14px 22px 18px}
+    /* 訂位與票券、清單：固定三欄，每一欄都從小標題開始，頂端對齊 */
+    .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:28px;row-gap:6px;align-items:start;padding-top:26px}
+    .col > .sec:first-child,.col:first-child > .sec:first-child{margin-top:0}
   }
-
+  @media (min-width:900px) and (max-width:1099px){
+    .plan{grid-template-columns:230px minmax(0,1fr) 320px;column-gap:26px}
+    .cols{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .col:nth-child(n+3) > .sec:first-child{margin-top:22px}
+  }
+  /* 系統設定「減少動態效果」：不位移，只留淡入淡出 */
   @media (prefers-reduced-motion:reduce){
-    *,*::before,*::after{animation-duration:.001ms !important;transition-duration:.001ms !important}
+    :root{--mv:0px;--mvx:0px;--mvy:0px}
+    .sh-card{transform:none;opacity:0;transition:opacity .2s linear}
+    .sheet.on .sh-card{opacity:1}
+    .dcard:active{transform:none}
   }
 </style>
 </head>
@@ -357,636 +245,464 @@
 
 <header class="mast">
   <div class="wrap">
-    <div class="m-kick">Ski Trip · Karuizawa · 北陸新幹線</div>
-    <h1 class="m-title">輕井澤</h1>
-    <div class="m-sub">2026 · 11.23 → 11.27 ｜ 5 天 4 夜 ｜ 滑雪 ×3</div>
-    <div class="m-rule"></div>
-    <div class="m-flights">
-      <div class="mf"><div class="c">MM620 · 去程 11/23</div><div class="r">桃園 → 成田</div><div class="t">02:25 → 06:30</div></div>
-      <div class="mf"><div class="c">MM621 · 回程 11/27</div><div class="r">成田 → 桃園</div><div class="t">12:55 → 16:15</div></div>
-    </div>
+    <p class="m-kick">2026.11.23 – 11.27 · 5 天 4 夜</p>
+    <h1 class="m-title">輕井澤滑雪</h1>
   </div>
 </header>
 
-<nav class="nav">
-  <div class="nav-in" id="navin" role="tablist">
-    <button class="nav-i on" role="tab" aria-selected="true">總覽</button>
-    <button class="nav-i" role="tab" aria-selected="false">逐日行程</button>
-    <button class="nav-i" role="tab" aria-selected="false">住宿</button>
-    <button class="nav-i" role="tab" aria-selected="false">滑雪</button>
-    <button class="nav-i" role="tab" aria-selected="false">交通</button>
-    <span class="nav-ind" id="navind"></span>
+<nav class="tabs" aria-label="分頁">
+  <div class="wrap">
+    <button class="tab on" data-tab="plan" aria-pressed="true">行程</button>
+    <button class="tab" data-tab="book" aria-pressed="false">訂位與票券</button>
+    <button class="tab" data-tab="list" aria-pressed="false">清單</button>
   </div>
 </nav>
 
-<main class="main wrap boot" id="main">
+<main>
+  <!-- ===== 行程 ===== -->
+  <div class="view on" id="v-plan">
+    <div class="wrap plan">
+      <!-- 每天一張卡片。手機點了全頁展開；電腦是左欄的選單 -->
+      <div class="days">
+        <p class="status" id="status" hidden></p>
+        <button class="dcard" type="button" data-day="1"><span class="dc-top"><b>Day 1</b><span>11/23（一）</span><em class="dc-today">今天</em></span><span class="dc-ttl">抵達輕井澤 · 星野區泡湯</span><span class="dc-stay">宿 APA 輕井澤站前</span><span class="cv" aria-hidden="true"></span></button>
+        <button class="dcard" type="button" data-day="2"><span class="dc-top"><b>Day 2</b><span>11/24（二）</span><em class="dc-today">今天</em></span><span class="dc-ttl">搬到王子東館 · 單板教練課</span><span class="dc-stay">宿 王子大飯店 東館</span><span class="cv" aria-hidden="true"></span></button>
+        <button class="dcard" type="button" data-day="3"><span class="dc-top"><b>Day 3</b><span>11/25（三）</span><em class="dc-today">今天</em></span><span class="dc-ttl">滑雪第 2 天 · Outlet</span><span class="dc-stay">宿 王子大飯店 東館</span><span class="cv" aria-hidden="true"></span></button>
+        <button class="dcard" type="button" data-day="4"><span class="dc-top"><b>Day 4</b><span>11/26（四）</span><em class="dc-today">今天</em></span><span class="dc-ttl">最後一滑 · 移到上野</span><span class="dc-stay">宿 APA 京成上野站前南</span><span class="cv" aria-hidden="true"></span></button>
+        <button class="dcard" type="button" data-day="5"><span class="dc-top"><b>Day 5</b><span>11/27（五）</span><em class="dc-today">今天</em></span><span class="dc-ttl">返程</span><span class="dc-stay">12:55 起飛 · 16:15 抵達桃園</span><span class="cv" aria-hidden="true"></span></button>
+      </div>
 
-  <!-- ===== 01 總覽 ===== -->
-  <section class="view on">
-    <div class="v-head">
-      <div class="eyebrow">Overview · Draft</div>
-      <h2 class="v-title">行程總覽</h2>
-      <p class="lede">成田進出，輕井澤滑三天。首晚住輕井澤站前 APA，中間兩晚住雪場旁的王子大飯店東館；滑完第三天下午直接搭新幹線到上野過夜，隔天 Skyliner 直達成田，回程不用趕。去程也改走京成上野轉新幹線，不進東京站。機票與四晚住宿已訂妥，列車班次之後再訂。</p>
-      <p class="hint">點下方任一張卡片，會直接展開那天的滿版行程</p>
-    </div>
+      <!-- 一天的行程。手機是蓋住整個畫面的一頁；電腦是中欄 -->
+      <div class="dayv" id="dayv">
+        <div class="dv-bar">
+          <button class="dv-x" type="button" data-day-close aria-label="回到每天列表">✕</button>
+          <div><p class="dv-no" id="dv-no"></p><p class="dv-stay" id="dv-stay"></p></div>
+          <div class="dv-nav"><button id="prev" type="button" aria-label="前一天"><span class="cv l" aria-hidden="true"></span></button><button id="next" type="button" aria-label="後一天"><span class="cv" aria-hidden="true"></span></button></div>
+        </div>
+        <div class="dv-body" id="dv-body">
+          <section class="day on" data-day="1" data-date="2026-11-23" data-label="Day 1 · 11/23（一）" data-stay="APA 輕井澤站前">
+            <ol class="its">
+        <li class="it" data-t="21:00" data-o="-1"><button class="row" type="button"><span class="t">前晚 21:00</span><span class="k k-move">出發</span><span class="h">日豪客運 → 桃園機場</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>上車</dt><dd>新竹客運站</dd></div><div><dt>下車</dt><dd>桃園機場第一航廈</dd></div><div><dt>預約</dt><dd>已預約</dd></div></dl><div data-private="bus-rihao" data-label="日豪客運預約資訊" data-placeholder="預約編號、車次"></div></template></li>
+        <li class="it" data-t="23:30" data-o="-1"><button class="row" type="button"><span class="t">深夜</span><span class="k k-move">報到</span><span class="h">樂桃 · 01:35 截止</span><span class="cv" aria-hidden="true"></span></button><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=%E6%A1%83%E5%9C%92%E5%9C%8B%E9%9A%9B%E6%A9%9F%E5%A0%B4+%E7%AC%AC%E4%B8%80%E8%88%AA%E5%BB%88" target="_blank" rel="noopener" aria-label="導航到 桃園機場第一航廈"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg></a><template class="dt"><dl class="facts"><div><dt>地點</dt><dd>桃園機場第一航廈 樂桃櫃台</dd></div><div><dt>截止</dt><dd>01:35（起飛前 50 分）</dd></div><div><dt>航班</dt><dd>MM620　02:25 起飛</dd></div></dl><div data-private="peach-pnr" data-label="樂桃訂位代號"></div></template></li>
+        <li class="it" data-t="02:25"><button class="row" type="button"><span class="t">02:25</span><span class="k k-move">起飛</span><span class="h">MM620 → 成田</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>抵達</dt><dd>06:30 成田第一航廈</dd></div></dl></template></li>
+        <li class="it" data-t="06:30"><button class="row" type="button"><span class="t">06:30</span><span class="k k-move">入境</span><span class="h">成田第一航廈</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>要做</dt><dd>入境、領行李、開通日本網卡</dd></div><div><dt>出示</dt><dd>Visit Japan Web 的 QR</dd></div><div><dt>目標</dt><dd>07:30 前出關</dd></div></dl></template></li>
+        <li class="it" data-t="07:40"><button class="row" type="button"><span class="t">07:40</span><span class="k k-move">換票</span><span class="h">Skyliner＋新幹線</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>地點</dt><dd>成田第一航廈 B1，京成和 JR 在同一層</dd></div><div><dt>Skyliner</dt><dd>京成售票機或櫃台掃 Klook QR，換去程，選 08:30 前發車</dd></div><div><dt>新幹線</dt><dd>JR 指定席售票機掃 Klook QR，11/23、11/26 兩張一次領</dd></div><div><dt>注意</dt><dd>Skyliner 回程要 11/27 在京成上野換</dd></div></dl><div data-private="klook-skyliner" data-label="Klook 訂單編號（Skyliner）"></div><div data-private="klook-shinkansen" data-label="Klook 訂單編號（新幹線）"></div></template></li>
+        <li class="it" data-t="08:12"><button class="row" type="button"><span class="t">08:12</span><span class="k k-move">電車</span><span class="h">Skyliner → 京成上野</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>車程</dt><dd>約 44 分</dd></div><div><dt>班次</dt><dd>約 20 分一班，08:30 前發車都趕得上新幹線</dd></div><div><dt>下車</dt><dd>京成上野（終點）</dd></div></dl></template></li>
+        <li class="it" data-t="09:38"><button class="row" type="button"><span class="t">09:38</span><span class="k k-move">新幹線</span><span class="h">上野 → 輕井澤</span><span class="cv" aria-hidden="true"></span></button><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=JR+%E4%B8%8A%E9%87%8E%E9%A7%85" target="_blank" rel="noopener" aria-label="導航到 JR 上野駅"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg></a><template class="dt"><dl class="facts"><div><dt>車次</dt><dd>はくたか 557</dd></div><div><dt>時間</dt><dd>09:38 → 10:32</dd></div><div><dt>上車</dt><dd>JR 上野站新幹線月台（地下）</dd></div><div><dt>轉乘</dt><dd>京成上野走到 JR 上野約 8–10 分</dd></div><div><dt>進站</dt><dd>乘車券和特急券兩張一起插閘門</dd></div></dl></template></li>
+        <li class="it" data-t="10:40"><button class="row" type="button"><span class="t">10:40</span><span class="k k-stay">寄行李</span><span class="h">APA 輕井澤站前</span><span class="cv" aria-hidden="true"></span></button><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=%E3%82%A2%E3%83%91%E3%83%9B%E3%83%86%E3%83%AB+%E8%BB%BD%E4%BA%95%E6%B2%A2%E9%A7%85%E5%89%8D" target="_blank" rel="noopener" aria-label="導航到 アパホテル〈軽井沢駅前〉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg></a><template class="dt"><dl class="facts"><div><dt>地點</dt><dd>輕井澤站北口走 1–2 分</dd></div><div><dt>入住</dt><dd>15:00 起，先把行李寄櫃台</dd></div></dl></template></li>
+        <li class="it" data-t="11:00"><button class="row" type="button"><span class="t">11:00</span><span class="k k-move">巴士</span><span class="h">北口 → 星野區</span><span class="cv" aria-hidden="true"></span></button><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=%E8%BB%BD%E4%BA%95%E6%B2%A2%E9%A7%85+%E5%8C%97%E5%8F%A3+%E3%83%90%E3%82%B9%E4%B9%97%E3%82%8A%E5%A0%B4" target="_blank" rel="noopener" aria-label="導航到 軽井沢駅 北口バス乗り場"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg></a><template class="dt"><dl class="facts"><div><dt>上車</dt><dd>輕井澤站北口</dd></div><div><dt>路線</dt><dd>西武觀光巴士 草津・輕井澤線</dd></div><div><dt>下車</dt><dd>星野温泉トンボの湯</dd></div><div><dt>車程</dt><dd>約 17 分，約 ¥470</dd></div><div><dt>注意</dt><dd>上車前看目的地牌，不是每班都到</dd></div><div><dt>備案</dt><dd>計程車約 15 分、約 ¥2,800</dd></div></dl></template></li>
+        <li class="it" data-t="11:20"><button class="row" type="button"><span class="t">11:20</span><span class="k k-eat">午餐</span><span class="h">川上庵 蕎麥麵</span><span class="cv" aria-hidden="true"></span></button><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=%E5%B7%9D%E4%B8%8A%E5%BA%B5+%E3%83%8F%E3%83%AB%E3%83%8B%E3%83%AC%E3%83%86%E3%83%A9%E3%82%B9" target="_blank" rel="noopener" aria-label="導航到 川上庵 ハルニレテラス店"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg></a><template class="dt"><dl class="facts"><div><dt>地點</dt><dd>榆樹街小鎮（ハルニレテラス）</dd></div><div><dt>營業</dt><dd>10:00–22:00，最後點餐 21:00</dd></div><div><dt>招牌</dt><dd>核桃沾醬蕎麥（クルミだれせいろ）</dd></div></dl></template></li>
+        <li class="it" data-t="12:30"><button class="row" type="button"><span class="t">12:30</span><span class="k k-see">泡湯</span><span class="h">蜻蜓之湯</span><span class="cv" aria-hidden="true"></span></button><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=%E6%98%9F%E9%87%8E%E6%B8%A9%E6%B3%89+%E3%83%88%E3%83%B3%E3%83%9C%E3%81%AE%E6%B9%AF" target="_blank" rel="noopener" aria-label="導航到 星野温泉 トンボの湯"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg></a><template class="dt"><dl class="facts"><div><dt>營業</dt><dd>10:00–22:00</dd></div><div><dt>費用</dt><dd>大人 ¥1,550</dd></div><div><dt>毛巾</dt><dd>可租</dd></div></dl></template></li>
+        <li class="it" data-t="14:00"><button class="row" type="button"><span class="t">14:00</span><span class="k k-see">散步</span><span class="h">榆樹街小鎮</span><span class="cv" aria-hidden="true"></span></button><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=%E3%83%8F%E3%83%AB%E3%83%8B%E3%83%AC%E3%83%86%E3%83%A9%E3%82%B9+%E8%BB%BD%E4%BA%95%E6%B2%A2" target="_blank" rel="noopener" aria-label="導航到 ハルニレテラス"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg></a><template class="dt"><dl class="facts"><div><dt>營業</dt><dd>商店、咖啡店約 10:30–20:30</dd></div></dl></template></li>
+        <li class="it" data-t="15:00"><div class="row"><span class="t">15:00</span><span class="k k-eat">咖啡</span><span class="h">丸山珈琲</span></div><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=%E4%B8%B8%E5%B1%B1%E7%8F%88%E7%90%B2+%E3%83%8F%E3%83%AB%E3%83%8B%E3%83%AC%E3%83%86%E3%83%A9%E3%82%B9%E5%BA%97" target="_blank" rel="noopener" aria-label="導航到 丸山珈琲 ハルニレテラス店"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg></a></li>
+        <li class="it" data-t="16:10"><button class="row" type="button"><span class="t">16:00</span><span class="k k-stay">入住</span><span class="h">APA 輕井澤站前</span><span class="cv" aria-hidden="true"></span></button><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=%E3%82%A2%E3%83%91%E3%83%9B%E3%83%86%E3%83%AB+%E8%BB%BD%E4%BA%95%E6%B2%A2%E9%A7%85%E5%89%8D" target="_blank" rel="noopener" aria-label="導航到 アパホテル〈軽井沢駅前〉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg></a><template class="dt"><dl class="facts"><div><dt>回程</dt><dd>トンボの湯站搭巴士回輕井澤站，約 ¥470</dd></div><div><dt>入住</dt><dd>15:00 起</dd></div><div><dt>早餐</dt><dd>本館「四季」07:00–09:30</dd></div><div><dt>退房</dt><dd>10:00 前</dd></div></dl><div data-private="lodge-apa-karuizawa" data-label="Agoda 訂單編號"></div></template></li>
+        <li class="it" data-t="19:00"><button class="row" type="button"><span class="t">晚上</span><span class="k k-eat">晚餐</span><span class="h">明治亭</span><span class="cv" aria-hidden="true"></span></button><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=%E6%98%8E%E6%B2%BB%E4%BA%AD+%E8%BB%BD%E4%BA%95%E6%B2%A2%E3%83%97%E3%83%AA%E3%83%B3%E3%82%B9%E3%82%B7%E3%83%A7%E3%83%83%E3%83%94%E3%83%B3%E3%82%B0%E3%83%97%E3%83%A9%E3%82%B6" target="_blank" rel="noopener" aria-label="導航到 明治亭 軽井沢店"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg></a><template class="dt"><dl class="facts"><div><dt>地點</dt><dd>Outlet 味の街（輕井澤站南口）</dd></div><div><dt>營業</dt><dd>到 21:00，最後點餐約 20:30</dd></div><div><dt>招牌</dt><dd>駒之根醬汁豬排丼</dd></div></dl></template></li>
+      </ol>
+          </section>
+          <section class="day" data-day="2" data-date="2026-11-24" data-label="Day 2 · 11/24（二）" data-stay="王子大飯店 東館">
+            <ol class="its">
+        <li class="it" data-t="07:30"><button class="row" type="button"><span class="t">07:30</span><span class="k k-eat">早餐</span><span class="h">APA「四季」</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>地點</dt><dd>APA 本館餐廳</dd></div><div><dt>時間</dt><dd>07:00–09:30，已含在房價</dd></div></dl></template></li>
+        <li class="it" data-t="08:30"><button class="row" type="button"><span class="t">08:30</span><span class="k k-stay">退房</span><span class="h">搬到王子東館</span><span class="cv" aria-hidden="true"></span></button><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=%E8%BB%BD%E4%BA%95%E6%B2%A2%E3%83%97%E3%83%AA%E3%83%B3%E3%82%B9%E3%83%9B%E3%83%86%E3%83%AB%E3%82%A4%E3%83%BC%E3%82%B9%E3%83%88" target="_blank" rel="noopener" aria-label="導航到 軽井沢プリンスホテル イースト"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg></a><template class="dt"><dl class="facts"><div><dt>退房</dt><dd>10:00 前</dd></div><div><dt>怎麼去</dt><dd>南口免費接駁車，08:00 起約 30 分一班</dd></div><div><dt>備案</dt><dd>步行約 18 分（1.2 km）或計程車</dd></div></dl></template></li>
+        <li class="it" data-t="09:00"><button class="row" type="button"><span class="t">09:00</span><span class="k k-stay">寄行李</span><span class="h">東館櫃台 · 換纜車票</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>寄行李</dt><dd>東館櫃台，入住前可以寄放</dd></div><div><dt>纜車票</dt><dd>住客專用兌換機掃 11/24 那張 QR</dd></div></dl></template></li>
+        <li class="it" data-t="09:15"><button class="row" type="button"><span class="t">09:15</span><span class="k k-ski">租裝備</span><span class="h">East Rental Ski</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>地點</dt><dd>東館 1F</dd></div><div><dt>營業</dt><dd>8:00–17:00</dd></div><div><dt>出示</dt><dd>預約確認信</dd></div><div><dt>內容</dt><dd>單板＋雪鞋，11/24–11/26</dd></div></dl><div data-private="rental-east" data-label="East Rental Ski 預約編號"></div></template></li>
+        <li class="it" data-t="09:35"><button class="row" type="button"><span class="t">09:35</span><span class="k k-move">步行</span><span class="h">→ スキーセンター</span><span class="cv" aria-hidden="true"></span></button><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=%E8%BB%BD%E4%BA%95%E6%B2%A2%E3%83%97%E3%83%AA%E3%83%B3%E3%82%B9%E3%83%9B%E3%83%86%E3%83%AB%E3%82%B9%E3%82%AD%E3%83%BC%E5%A0%B4+%E3%82%B9%E3%82%AD%E3%83%BC%E3%82%BB%E3%83%B3%E3%82%BF%E3%83%BC" target="_blank" rel="noopener" aria-label="導航到 スキーセンター"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg></a><template class="dt"><dl class="facts"><div><dt>路程</dt><dd>從東館走 10–15 分</dd></div><div><dt>注意</dt><dd>跟東館的租借櫃台是不同棟</dd></div></dl></template></li>
+        <li class="it" data-t="10:00"><button class="row" type="button"><span class="t">10:00</span><span class="k k-ski">教練課</span><span class="h">スキーセンター集合</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>時間</dt><dd>10:00–13:00</dd></div><div><dt>內容</dt><dd>中文單板，一對一</dd></div><div><dt>集合</dt><dd>スキーセンター，到了用 LINE 聯絡教練</dd></div><div><dt>不含</dt><dd>纜車票、雪具</dd></div></dl><div data-private="klook-lesson" data-label="Klook 訂單編號（教練課）"></div></template></li>
+        <li class="it" data-t="13:00"><button class="row" type="button"><span class="t">13:00</span><span class="k k-eat">午餐</span><span class="h">雪場</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>選項</dt><dd>プリモ（スキーセンター 2F，到 16:00）</dd></div><div><dt></dt><dd>ku-mo（スキーセンター旁，最後點餐 15:00）</dd></div><div><dt></dt><dd>門口餐車：漢堡、披薩</dd></div></dl></template></li>
+        <li class="it" data-t="13:45"><button class="row" type="button"><span class="t">13:45</span><span class="k k-ski">滑雪</span><span class="h">自主練習</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>纜車</dt><dd>08:30–16:30，沒有夜滑</dd></div><div><dt>雪道</dt><dd>くりの木コース：東館前，比較緩</dd></div><div><dt></dt><dd>プリンスゲレンデ：スキーセンター前，上段較陡</dd></div></dl></template></li>
+        <li class="it" data-t="15:30"><button class="row" type="button"><span class="t">15:30</span><span class="k k-stay">入住</span><span class="h">王子東館</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>入住</dt><dd>15:00 起，到櫃台領寄放的行李</dd></div><div><dt>早餐</dt><dd>1F Karuizawa Grill，要先預約</dd></div><div><dt>溫泉</dt><dd>Forest Hot Spring 07:00–23:00</dd></div><div><dt>退房</dt><dd>12:00 前</dd></div></dl><div data-private="lodge-prince-east" data-label="Agoda 訂單編號"></div></template></li>
+        <li class="it" data-t="16:45"><button class="row" type="button"><span class="t">16:45</span><span class="k k-see">逛街</span><span class="h">Outlet</span><span class="cv" aria-hidden="true"></span></button><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=%E8%BB%BD%E4%BA%95%E6%B2%A2%E3%83%BB%E3%83%97%E3%83%AA%E3%83%B3%E3%82%B9%E3%82%B7%E3%83%A7%E3%83%83%E3%83%94%E3%83%B3%E3%82%B0%E3%83%97%E3%83%A9%E3%82%B6" target="_blank" rel="noopener" aria-label="導航到 軽井沢・プリンスショッピングプラザ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg></a><template class="dt"><dl class="facts"><div><dt>怎麼去</dt><dd>從東館走約 15 分</dd></div><div><dt>營業</dt><dd>10:00–19:00</dd></div><div><dt>冬裝</dt><dd>THE NORTH FACE、Columbia、adidas、BEAMS、niko and...</dd></div></dl></template></li>
+        <li class="it" data-t="19:00"><button class="row" type="button"><span class="t">19:00</span><span class="k k-eat">晚餐</span><span class="h">味の街 烤肉店</span><span class="cv" aria-hidden="true"></span></button><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=%E8%BB%BD%E4%BA%95%E6%B2%A2%E3%83%97%E3%83%AA%E3%83%B3%E3%82%B9%E3%82%B7%E3%83%A7%E3%83%83%E3%83%94%E3%83%B3%E3%82%B0%E3%83%97%E3%83%A9%E3%82%B6+%E5%91%B3%E3%81%AE%E8%A1%97" target="_blank" rel="noopener" aria-label="導航到 プリンスショッピングプラザ 味の街"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg></a><template class="dt"><dl class="facts"><div><dt>地點</dt><dd>Outlet 味の街，跟明治亭同一條街</dd></div><div><dt>營業</dt><dd>到 21:00，最後點餐約 20:30</dd></div></dl></template></li>
+        <li class="it" data-t="20:30"><button class="row" type="button"><span class="t">之後</span><span class="k k-see">泡湯</span><span class="h">Forest Hot Spring</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>地點</dt><dd>東館 1F 客房區最裡面</dd></div><div><dt>營業</dt><dd>07:00–23:00，最後入場 22:30</dd></div><div><dt>費用</dt><dd>住客只付入湯稅 ¥150</dd></div><div><dt>毛巾</dt><dd>在入口借</dd></div></dl></template></li>
+      </ol>
+          </section>
+          <section class="day" data-day="3" data-date="2026-11-25" data-label="Day 3 · 11/25（三）" data-stay="王子大飯店 東館">
+            <ol class="its">
+        <li class="it" data-t="07:00"><button class="row" type="button"><span class="t">07:00</span><span class="k k-eat">早餐</span><span class="h">Karuizawa Grill</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>地點</dt><dd>東館 1F</dd></div><div><dt>預約</dt><dd>07:00，已預約</dd></div><div><dt>出示</dt><dd>早餐券或房卡，報姓名</dd></div><div><dt>注意</dt><dd>遲到 15 分鐘位子可能被取消</dd></div></dl><div data-private="tc-breakfast-1125" data-label="TableCheck 預約編號（11/25 早餐）"></div></template></li>
+        <li class="it" data-t="09:00"><button class="row" type="button"><span class="t">09:00</span><span class="k k-ski">滑雪</span><span class="h">王子雪場</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>纜車票</dt><dd>東館兌換機掃 11/25 那張 QR</dd></div><div><dt>纜車</dt><dd>08:30–16:30</dd></div><div><dt>雪道</dt><dd>くりの木コース：東館前，比較緩</dd></div></dl></template></li>
+        <li class="it" data-t="12:30"><button class="row" type="button"><span class="t">12:30</span><span class="k k-eat">午餐</span><span class="h">雪場</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>選項</dt><dd>プリモ（スキーセンター 2F，到 16:00）</dd></div><div><dt></dt><dd>ku-mo（スキーセンター旁，最後點餐 15:00）</dd></div><div><dt></dt><dd>門口餐車：漢堡、披薩</dd></div></dl></template></li>
+        <li class="it" data-t="13:30"><button class="row" type="button"><span class="t">13:30</span><span class="k k-ski">滑雪</span><span class="h">王子雪場</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>收板</dt><dd>15:30–16:00，纜車到 16:30</dd></div></dl></template></li>
+        <li class="it" data-t="16:45"><button class="row" type="button"><span class="t">16:45</span><span class="k k-see">逛街</span><span class="h">Outlet</span><span class="cv" aria-hidden="true"></span></button><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=%E8%BB%BD%E4%BA%95%E6%B2%A2%E3%83%BB%E3%83%97%E3%83%AA%E3%83%B3%E3%82%B9%E3%82%B7%E3%83%A7%E3%83%83%E3%83%94%E3%83%B3%E3%82%B0%E3%83%97%E3%83%A9%E3%82%B6" target="_blank" rel="noopener" aria-label="導航到 軽井沢・プリンスショッピングプラザ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg></a><template class="dt"><dl class="facts"><div><dt>怎麼去</dt><dd>從東館走約 15 分</dd></div><div><dt>營業</dt><dd>10:00–19:00</dd></div><div><dt>冬裝</dt><dd>THE NORTH FACE、Columbia、adidas、BEAMS、niko and...</dd></div></dl></template></li>
+        <li class="it" data-t="19:00"><button class="row" type="button"><span class="t">19:00</span><span class="k k-eat">晚餐</span><span class="h">明治亭</span><span class="cv" aria-hidden="true"></span></button><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=%E6%98%8E%E6%B2%BB%E4%BA%AD+%E8%BB%BD%E4%BA%95%E6%B2%A2%E3%83%97%E3%83%AA%E3%83%B3%E3%82%B9%E3%82%B7%E3%83%A7%E3%83%83%E3%83%94%E3%83%B3%E3%82%B0%E3%83%97%E3%83%A9%E3%82%B6" target="_blank" rel="noopener" aria-label="導航到 明治亭 軽井沢店"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg></a><template class="dt"><dl class="facts"><div><dt>地點</dt><dd>Outlet 味の街（輕井澤站南口）</dd></div><div><dt>營業</dt><dd>到 21:00，最後點餐約 20:30</dd></div><div><dt>招牌</dt><dd>駒之根醬汁豬排丼</dd></div></dl></template></li>
+      </ol>
+          </section>
+          <section class="day" data-day="4" data-date="2026-11-26" data-label="Day 4 · 11/26（四）" data-stay="APA 京成上野站前南">
+            <ol class="its">
+        <li class="it" data-t="07:00"><button class="row" type="button"><span class="t">07:00</span><span class="k k-eat">早餐</span><span class="h">Karuizawa Grill</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>地點</dt><dd>東館 1F</dd></div><div><dt>預約</dt><dd>07:00，已預約</dd></div><div><dt>出示</dt><dd>早餐券或房卡，報姓名</dd></div></dl><div data-private="tc-breakfast-1126" data-label="TableCheck 預約編號（11/26 早餐）"></div></template></li>
+        <li class="it" data-t="09:30"><button class="row" type="button"><span class="t">09:30</span><span class="k k-stay">退房</span><span class="h">行李寄東館櫃台</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>退房</dt><dd>12:00 前</dd></div><div><dt>行李</dt><dd>退房後可以寄放在櫃台</dd></div></dl></template></li>
+        <li class="it" data-t="10:00"><button class="row" type="button"><span class="t">10:00</span><span class="k k-ski">滑雪</span><span class="h">最後一滑</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>纜車票</dt><dd>東館兌換機掃 11/26 那張 QR</dd></div><div><dt>收板</dt><dd>13:00</dd></div></dl></template></li>
+        <li class="it" data-t="13:00"><button class="row" type="button"><span class="t">13:00</span><span class="k k-ski">還裝備</span><span class="h">East Rental Ski</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>地點</dt><dd>東館 1F</dd></div><div><dt>之後</dt><dd>到櫃台取行李、換下雪衣</dd></div></dl></template></li>
+        <li class="it" data-t="13:40"><div class="row"><span class="t">13:40</span><span class="k k-eat">午餐</span><span class="h">簡單吃</span></div></li>
+        <li class="it" data-t="14:15"><button class="row" type="button"><span class="t">14:15</span><span class="k k-move">接駁車</span><span class="h">東館 → 輕井澤站</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>上車</dt><dd>東館門口，14:15 發車</dd></div><div><dt>下車</dt><dd>輕井澤站南口</dd></div><div><dt>費用</dt><dd>免費</dd></div></dl></template></li>
+        <li class="it" data-t="15:00"><button class="row" type="button"><span class="t">15:00</span><span class="k k-move">新幹線</span><span class="h">輕井澤 → 上野</span><span class="cv" aria-hidden="true"></span></button><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=JR+%E8%BB%BD%E4%BA%95%E6%B2%A2%E9%A7%85" target="_blank" rel="noopener" aria-label="導航到 JR 軽井沢駅"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg></a><template class="dt"><dl class="facts"><div><dt>車次</dt><dd>あさま 620</dd></div><div><dt>時間</dt><dd>15:00 → 16:06</dd></div><div><dt>車票</dt><dd>已改票，用改好的那張進站</dd></div></dl></template></li>
+        <li class="it" data-t="16:20"><button class="row" type="button"><span class="t">16:20</span><span class="k k-stay">入住</span><span class="h">APA 京成上野站前南</span><span class="cv" aria-hidden="true"></span></button><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=%E3%82%A2%E3%83%91%E3%83%9B%E3%83%86%E3%83%AB+%E4%BA%AC%E6%88%90%E4%B8%8A%E9%87%8E%E9%A7%85%E5%89%8D%E5%8D%97+%E5%8F%B0%E6%9D%B1%E5%8C%BA%E4%B8%8A%E9%87%8E2-6-11" target="_blank" rel="noopener" aria-label="導航到 アパホテル〈京成上野駅前南〉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg></a><template class="dt"><dl class="facts"><div><dt>地址</dt><dd>台東区上野 2-6-11</dd></div><div><dt>怎麼去</dt><dd>JR 上野站走約 10 分</dd></div><div><dt>入住</dt><dd>15:00 起</dd></div><div><dt>早餐</dt><dd>1F 餐廳 07:00–10:00</dd></div><div><dt>退房</dt><dd>10:00 前</dd></div></dl><div data-private="lodge-apa-ueno" data-label="Agoda 訂單編號"></div></template></li>
+        <li class="it" data-t="17:00"><div class="row"><span class="t">17:00</span><span class="k k-see">藥妝</span><span class="h">飯店樓下</span></div></li>
+        <li class="it" data-t="17:45"><button class="row" type="button"><span class="t">之後</span><span class="k k-see">逛街</span><span class="h">秋葉原</span><span class="cv" aria-hidden="true"></span></button><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=JR+%E7%A7%8B%E8%91%89%E5%8E%9F%E9%A7%85" target="_blank" rel="noopener" aria-label="導航到 JR 秋葉原駅"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg></a><template class="dt"><dl class="facts"><div><dt>怎麼去</dt><dd>JR 御徒町搭 1 站到秋葉原</dd></div></dl></template></li>
+        <li class="it" data-t="19:10"><button class="row" type="button"><span class="t">19:00</span><span class="k k-eat">晚餐</span><span class="h">Aarti 印度咖哩</span><span class="cv" aria-hidden="true"></span></button><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=%E3%82%A4%E3%83%B3%E3%83%87%E3%82%A3%E3%82%A2%E3%83%B3%E3%83%AC%E3%82%B9%E3%83%88%E3%83%A9%E3%83%B3+%E3%82%A2%E3%83%BC%E3%83%AB%E3%83%86%E3%82%A3+%E5%8D%83%E4%BB%A3%E7%94%B0%E5%8C%BA%E7%A5%9E%E7%94%B0%E4%BD%90%E4%B9%85%E9%96%93%E6%B2%B3%E5%B2%B850" target="_blank" rel="noopener" aria-label="導航到 インディアンレストラン アールティ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg></a><template class="dt"><dl class="facts"><div><dt>地址</dt><dd>千代田区神田佐久間河岸 50 大岩ビル 2F</dd></div><div><dt>入口</dt><dd>走樓梯上 2 樓，招牌不明顯</dd></div><div><dt>怎麼去</dt><dd>秋葉原站昭和通り口走 4 分</dd></div><div><dt>營業</dt><dd>17:00 起，最後點餐約 22:00</dd></div><div><dt>付款</dt><dd>只收現金</dd></div></dl></template></li>
+        <li class="it" data-t="21:00"><div class="row"><span class="t">晚上</span><span class="k k-see">泡湯</span><span class="h">APA 大浴場</span></div></li>
+        <li class="it" data-t="22:30"><div class="row"><span class="t">22:30</span><span class="k k-eat">宵夜</span><span class="h">一蘭拉麵</span></div></li>
+      </ol>
+          </section>
+          <section class="day" data-day="5" data-date="2026-11-27" data-label="Day 5 · 11/27（五）" data-stay="">
+            <ol class="its">
+        <li class="it" data-t="07:30"><button class="row" type="button"><span class="t">07:30</span><span class="k k-eat">早餐</span><span class="h">APA 1F</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>時間</dt><dd>07:00–10:00，已含在房價</dd></div></dl></template></li>
+        <li class="it" data-t="08:50"><button class="row" type="button"><span class="t">08:50</span><span class="k k-stay">退房</span><span class="h">→ 京成上野站</span><span class="cv" aria-hidden="true"></span></button><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=%E4%BA%AC%E6%88%90%E4%B8%8A%E9%87%8E%E9%A7%85" target="_blank" rel="noopener" aria-label="導航到 京成上野駅"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg></a><template class="dt"><dl class="facts"><div><dt>退房</dt><dd>10:00 前</dd></div><div><dt>路程</dt><dd>走約 5 分</dd></div></dl></template></li>
+        <li class="it" data-t="09:00"><button class="row" type="button"><span class="t">09:00</span><span class="k k-move">換票</span><span class="h">Skyliner 回程</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>地點</dt><dd>京成上野站 售票機或櫃台</dd></div><div><dt>出示</dt><dd>Klook 回程 QR</dd></div><div><dt>班次</dt><dd>選 09:00–09:20 發車</dd></div><div><dt>注意</dt><dd>回程只能當天換票、當天劃位</dd></div></dl><div data-private="klook-skyliner" data-label="Klook 訂單編號（Skyliner）"></div></template></li>
+        <li class="it" data-t="09:15"><button class="row" type="button"><span class="t">09:15</span><span class="k k-move">電車</span><span class="h">Skyliner → 成田</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>車程</dt><dd>約 45 分</dd></div><div><dt>下車</dt><dd>成田第一航廈（終點），先停第二航廈不要下</dd></div></dl></template></li>
+        <li class="it" data-t="10:05"><button class="row" type="button"><span class="t">10:05</span><span class="k k-move">報到</span><span class="h">樂桃 · 12:05 截止</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>地點</dt><dd>成田第一航廈 北翼</dd></div><div><dt>截止</dt><dd>12:05</dd></div><div><dt>退稅</dt><dd>有退稅商品，託運前先做海關確認</dd></div></dl><div data-private="peach-pnr" data-label="樂桃訂位代號"></div></template></li>
+        <li class="it" data-t="12:55"><button class="row" type="button"><span class="t">12:55</span><span class="k k-move">起飛</span><span class="h">MM621 → 桃園</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>登機門</dt><dd>28A，搭接駁巴士登機，早點到</dd></div><div><dt>抵達</dt><dd>16:15 桃園第一航廈</dd></div></dl></template></li>
+        <li class="it" data-t="16:15"><div class="row"><span class="t">16:15</span><span class="k k-move">抵達</span><span class="h">桃園第一航廈</span></div></li>
+      </ol>
+          </section>
+        </div>
+      </div>
 
-    <div class="spine">
-      <div class="sp" style="--a:var(--indigo)"><span class="d"></span><span class="n">APA 站前</span><span class="s">Day 1</span></div>
-      <div class="sp" style="--a:var(--teal)"><span class="d"></span><span class="n">王子東館</span><span class="s">Day 2–3</span></div>
-      <div class="sp" style="--a:var(--plum)"><span class="d"></span><span class="n">上野 APA</span><span class="s">Day 4</span></div>
-      <div class="sp" style="--a:var(--slate)"><span class="d"></span><span class="n">返程</span><span class="s">Day 5</span></div>
+      <!-- 第二層：這一項的資訊。手機從下方滑出；電腦是右欄 -->
+      <aside class="sheet" id="sheet" hidden aria-label="這一項的資訊">
+        <div class="sh-back" data-close></div>
+        <div class="sh-card" id="sh-card">
+          <div class="sh-grab" aria-hidden="true"></div>
+          <div class="sh-head">
+            <div><p class="sh-when"><span id="sh-t"></span><span id="sh-k" class="k"></span></p><h2 class="sh-title" id="sh-title"></h2></div>
+            <button class="sh-x" id="sh-x" type="button" data-close aria-label="關閉">✕</button>
+          </div>
+          <div class="sh-body" id="sh-body"></div>
+          <div class="sh-foot" id="sh-foot"><a class="sh-nav" id="sh-nav" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg><span>導航</span></a></div>
+        </div>
+      </aside>
     </div>
+  </div>
 
-    <div class="facts">
-      <span>成田 進 · 成田 出</span>
-      <span>滑雪 3 天 · 王子雪場</span>
-      <span>紅眼去 · 午班回</span>
-      <span>Skyliner · 新幹線 · 不進東京站</span>
-      <span>最後一晚宿上野</span>
-      <span>初雪季 · 人工造雪</span>
-    </div>
-
-    <div class="cards">
-      <button class="card" style="--a:var(--indigo)" data-day="0">
-        <span class="c-tag">Day 1</span>
-        <h3>抵達 · 輕井澤站前</h3>
-        <div class="c-when">1 晚 · 11/23（一）</div>
-        <div class="c-body">紅眼班機清晨到成田，Skyliner 到京成上野轉新幹線，上午就到輕井澤。寄行李後直接去星野區：榆樹街小鎮午餐、蜻蜓之湯泡湯，早點休息。</div>
-        <div class="c-foot">✅ APA 飯店〈輕井澤站前〉（11/23–11/24）</div>
-        <div class="go">看 Day 1 行程 →</div>
-      </button>
-      <button class="card" style="--a:var(--teal)" data-day="1">
-        <span class="c-tag">Day 2–3</span>
-        <h3>王子東館 · 滑雪</h3>
-        <div class="c-when">2 晚連泊 · 11/24–11/25</div>
-        <div class="c-body">Day 2 早上寄行李、租裝備，10:00–13:00 單板教練課、下午自練，晚上 Outlet。Day 3 全天滑，傍晚逛 Outlet，晚餐明治亭。</div>
-        <div class="c-foot">✅ 輕井澤王子大飯店 東館（11/24–11/26）</div>
-        <div class="go">看 Day 2–3 行程 →</div>
-      </button>
-      <button class="card" style="--a:var(--plum)" data-day="3">
-        <span class="c-tag">Day 4</span>
-        <h3>最後一滑 · 移到上野</h3>
-        <div class="c-when">1 晚 · 11/26（四）</div>
-        <div class="c-body">東館退房寄行李，滑雪到 13:00，還裝備取行李，14:15 接駁車，15:00 新幹線到上野。</div>
-        <div class="c-foot">✅ APA 飯店〈京成上野站前南〉（11/26–11/27）</div>
-        <div class="go">看 Day 4 行程 →</div>
-      </button>
-      <button class="card" style="--a:var(--slate)" data-day="4">
-        <span class="c-tag">Day 5</span>
-        <h3>返程</h3>
-        <div class="c-when">11/27（五）</div>
-        <div class="c-body">京成上野搭 Skyliner 直達成田第一航廈，約 10:00 抵達；MM621 12:55 起飛，時間寬裕。</div>
-        <div class="c-foot">✈ 16:15 抵桃園</div>
-        <div class="go">看 Day 5 行程 →</div>
-      </button>
-    </div>
-
-    <div class="label">航班</div>
-    <div class="flights" style="margin-top:0">
-      <div class="fl"><div class="c">MM620 · 去程 11/23（一）· ✅ 已開票</div><div class="r">桃園 第一航廈 → 成田 第一航廈</div><div class="t">02:25 起飛 · 06:30 抵達</div></div>
-      <div class="fl"><div class="c">MM621 · 回程 11/27（五）· ✅ 已開票</div><div class="r">成田 第一航廈 → 桃園 第一航廈</div><div class="t">12:55 起飛 · 16:15 抵達</div></div>
-    </div>
-    <div class="box plain"><b>樂桃航空（LCC）</b>　去程是紅眼班：<b>11/22（日）21:00 搭日豪客運到桃園機場</b>（已預約），樂桃報到 01:35 截止，11/23 清晨落地。回程 12:55 起飛，從上野搭 Skyliner 約 45 分到成田，目標 10:00 前後抵第一航廈，報到、安檢、吃早午餐都來得及。出發前再用樂桃 App 確認一次時刻。
+  <div class="view" id="v-book">
+    <div class="wrap">
+    <div class="cols">
+    <div class="col">
+    <h2 class="sec">航班</h2>
+    <div class="card">
+      <div class="bk-h"><h3>樂桃 MM620・MM621</h3><span class="st">✅ 已開票</span></div>
+      <p class="bk-l">去程 11/23（一）桃園 T1 02:25 → 成田 T1 06:30</p>
+      <p class="bk-l">回程 11/27（五）成田 T1 12:55 → 桃園 T1 16:15</p>
       <div data-private="peach-pnr" data-label="樂桃訂位代號"></div>
     </div>
-
-    <div class="label">已完成</div>
-    <div class="box plain" style="margin-top:0;margin-bottom:6px">✅ 機票 MM620／MM621　✅ 住宿三晚（皆含早餐）　✅ 東館行李寄放（飯店回信確認）<br>✅ Skyliner 來回（Klook）　✅ 新幹線 11/23 はくたか 557（Klook）、11/26 改搭 15:00 班次　✅ 日本網卡 11/23 起 5 天　✅ 旅平險　✅ 單板＋雪鞋 3 日（East Rental Ski）　✅ 纜車票 11/24・11/25・11/26（住客價，各一張）　✅ Visit Japan Web（入境審查＋海關已登錄）　✅ 日豪客運 11/22 21:00（往桃園機場）　✅ 東館早餐 11/25・11/26 07:00（TableCheck）</div>
-
-    <div class="label">還要做</div>
-    <p class="hint" style="margin:-4px 0 14px">點一下就能勾掉，勾選只存在這支手機。</p>
-    <div class="notes">
-      <div class="note"><h4>出發前：自備物品</h4><p>只租單板和雪鞋，其他都自備。</p>
-        <ul class="kit-list">
-          <li data-todo="pack-wear">雪衣雪褲</li>
-          <li data-todo="pack-gloves">手套</li>
-          <li data-todo="pack-beanie">安全帽</li>
-          <li data-todo="pack-goggles">護目鏡</li>
-          <li data-todo="pack-pads">防摔褲</li>
-          <li data-todo="pack-socks">厚襪</li>
-          <li data-todo="pack-warmers">暖暖包</li>
-        </ul>
-      </div>
-      <div class="note"><h4>出發前：QR 截圖存手機</h4><p>換票時不用等網路。</p>
-        <ul class="kit-list">
-          <li data-todo="qr-klook">Klook 三張（Skyliner 來回、新幹線）</li>
-          <li data-todo="qr-lift">纜車票三張</li>
-          <li data-todo="qr-rental">雪具預約確認信</li>
-          <li data-todo="qr-vjw">Visit Japan Web</li>
-        </ul>
-      </div>
-      <div class="note"><h4>換票提醒（旅途中）</h4>
-        <ul class="kit-list">
-          <li data-todo="swap-skyliner-out">11/23 出關後到成田 T1 <b>B1</b>，換 Skyliner 去程</li>
-          <li data-todo="swap-shinkansen">11/23 同一層 JR 售票機，領兩張新幹線</li>
-          <li data-todo="swap-skyliner-back">11/27 早上在<b>京成上野</b>換 Skyliner 回程，當天劃位</li>
-        </ul>
-      </div>
-      <div class="note"><h4>採買清單</h4><p>藥妝（EVE、芝麻明、牙膏）Day 4 晚上在上野買最順（不用扛去雪場，隔天就出境）。</p>
-        <ul class="kit-list">
-          <li data-todo="shop-eve"><b>EVE 止痛藥</b>：Day 4 到 JR 上野站順路買（站內アトレ 1F コクミン 07:30–22:30），或晚餐後阿美橫町マツキヨ（Beauty 館到 23:00）。滑雪時就想備著，Day 1 在上野轉車時同一家已經開門</li>
-          <li data-todo="shop-sesamin"><b>芝麻明</b>：<b>Day 4 在上野藥妝店先買</b>（有 EX 就買 EX，沒有就買セサミン E）；Day 5 成田出境後有時間再找 EX。EX 是芝麻素＋天然維生素 E＋生育三烯酚＋オリザプラス（玄米萃取）四種成分；「セサミン E」只有芝麻素＋維生素 E，是另一款。EX 主要走通販，官方列出的店頭包含成田出境後的免稅店</li>
-          <li data-todo="shop-cleandental"><b>牙膏 クリーンデンタル 美白ケア</b>（第一三共ヘルスケア，粉紅色那條，藥用）：Day 4 上野藥妝店跟 EVE 一起買</li>
-          <li data-todo="shop-omiyage"><b>伴手禮</b>：Day 4 下午輕井澤站（離發車一小時多），或 Day 5 成田出境後</li>
-        </ul>
-        <p style="margin-top:12px"><b>免稅新制（11/1 起）</b>：同一家店同一天滿 ¥5,000（未稅）才能退稅，先付含稅價；Day 5 在成田<b>託運行李前</b>到免稅手續機台（或用 Visit Japan Web）做海關確認，之後由店家退款。消耗品在日本拆開用了就不能退。只買一兩盒 EVE 通常不到門檻，直接付含稅價就好。帶回台灣：非處方藥、錠狀膠囊食品每種最多 12 盒，合計 36 盒。</p>
-      </div>
-      <div class="note"><h4>小事，到現場再問</h4>
-        <ul class="kit-list">
-          <li data-todo="ask-apa-luggage">Day 1 中午到 APA 輕井澤先寄行李（APA 一般可以，櫃台問一聲）</li>
-          <li data-todo="ask-harunire-lights" data-done>榆樹街小鎮聖誕點燈：已查到，11/21–12/25 每天 16:00–22:00</li>
-          <li data-todo="ask-east-checkin">東館 Check-in：告知 25、26 日早餐已預約 7 點；問東館 → 西館的循環巴士時刻；問飯店餐廳能否掛房帳</li>
-        </ul>
-      </div>
-      <div class="note"><h4>晚餐（實際）</h4><p><b>11/23</b> Outlet 味の街 明治亭<br><b>11/24</b> Outlet 味の街的烤肉店<br><b>11/25</b> Outlet 味の街 明治亭<br><b>11/26</b> 秋葉原 Aarti 印度咖哩，宵夜一蘭拉麵</p>
-        <ul class="kit-list">
-          <li data-todo="cancel-primrose" data-done>取消 Primrose 11/25 17:30 的預約（已取消）</li>
-        </ul>
-      </div>
+    <h2 class="sec">車票</h2>
+    <div class="card">
+      <div class="bk-h"><h3>日豪客運 → 桃園機場</h3><span class="st">✅ 已預約</span></div>
+      <p class="bk-l">11/22（日）21:00 新竹客運站上車</p>
+      <div data-private="bus-rihao" data-label="日豪客運預約資訊" data-placeholder="預約編號、車次"></div>
     </div>
-
-    <div class="label">這支手機</div>
-    <div class="box plain" style="margin-top:0">
-      <div data-private="notes" data-label="私人備註" data-multiline data-placeholder="保單號碼、緊急聯絡電話、信用卡掛失專線…"></div>
-    </div>
-    <div data-kit-panel style="margin-top:13px"></div>
-  </section>
-
-  <!-- ===== 02 逐日行程 ===== -->
-  <section class="view">
-    <div class="v-head" style="margin-bottom:18px">
-      <div class="eyebrow">Itinerary · Draft</div>
-      <h2 class="v-title">逐日行程</h2>
-    </div>
-    <p class="hint" style="margin:-8px 0 20px">點任何一天展開滿版行程，手機上看當天最方便；展開後可用左右鍵或上下一天切換。</p>
-    <div class="dlist">
-      <button class="dcard" data-open="0" style="--a:var(--indigo)">
-        <span class="dc-top"><span class="dc-no">DAY 1</span><span class="dc-date">11/23（一）· 抵達</span></span>
-        <span class="dc-title">紅眼抵成田 · 星野區泡湯散步</span>
-        <span class="dc-line">前晚 21:00 客運到桃園 → 成田換票 → Skyliner → 上野轉はくたか → 10:32 到輕井澤 → 川上庵、泡湯、榆樹街小鎮 → 明治亭晚餐</span>
-        <span class="dc-foot"><span>宿 · APA 輕井澤站前</span><span class="dc-go">展開全天 →</span></span>
-      </button>
-      <button class="dcard" data-open="1" style="--a:var(--teal)">
-        <span class="dc-top"><span class="dc-no">DAY 2</span><span class="dc-date">11/24（二）· 王子東館</span></span>
-        <span class="dc-title">搬到雪場旁 · 單板教練課 · 下午自練</span>
-        <span class="dc-line">APA 退房 → 東館寄行李、領裝備 → 10:00–13:00 教練課 → 下午自練 → 入住 → Outlet 逛街、晚餐</span>
-        <span class="dc-foot"><span>宿 · 王子大飯店 東館</span><span class="dc-go">展開全天 →</span></span>
-      </button>
-      <button class="dcard" data-open="2" style="--a:var(--teal)">
-        <span class="dc-top"><span class="dc-no">DAY 3</span><span class="dc-date">11/25（三）· 王子東館</span></span>
-        <span class="dc-title">滑雪第 2 天 · Outlet · 明治亭</span>
-        <span class="dc-line">全天在雪場 → 傍晚 Outlet 逛街 → 明治亭晚餐</span>
-        <span class="dc-foot"><span>宿 · 王子大飯店 東館</span><span class="dc-go">展開全天 →</span></span>
-      </button>
-      <button class="dcard" data-open="3" style="--a:var(--plum)">
-        <span class="dc-top"><span class="dc-no">DAY 4</span><span class="dc-date">11/26（四）· 移到上野</span></span>
-        <span class="dc-title">東館退房 · 滑雪第 3 天 · 下午新幹線到上野</span>
-        <span class="dc-line">13:00 收板、還裝備 → 14:15 接駁車 → 15:00 新幹線 → 約 16:06 到上野 → 藥妝 → 秋葉原逛街、Aarti 晚餐 → 宵夜一蘭</span>
-        <span class="dc-foot"><span>宿 · APA 京成上野站前南</span><span class="dc-go">展開全天 →</span></span>
-      </button>
-      <button class="dcard" data-open="4" style="--a:var(--slate)">
-        <span class="dc-top"><span class="dc-no">DAY 5</span><span class="dc-date">11/27（五）· 返程</span></span>
-        <span class="dc-title">Skyliner 直達成田 · 返桃園</span>
-        <span class="dc-line">京成上野當天換票 → 09:15 前後 Skyliner → 12:55 起飛</span>
-        <span class="dc-foot"><span>16:15 抵桃園</span><span class="dc-go">展開全天 →</span></span>
-      </button>
-    </div>
-
-    <div class="daystore" id="daystore">
-
-    <article class="day" style="--a:var(--indigo)">
-      <div class="dhead"><span class="dno">DAY 1</span><span class="ddate">11/23（一）· 抵達</span></div>
-      <h3 class="dtitle">紅眼抵成田 · 星野區泡湯散步</h3>
-      <p class="dmove">🚌 11/22 21:00 日豪客運到桃園 → ✈ MM620 02:25 → 06:30 抵成田 → B1 換票 → 🚄 Skyliner 到京成上野 → 步行到 JR 上野 → はくたか 557 → 輕井澤 10:32（全程不進東京站）→ 寄行李 → 🚌 北口西武巴士約 17 分到星野溫泉 → 川上庵午餐 → 蜻蜓之湯 → 榆樹街小鎮、丸山珈琲 → 16:00 回 APA → Outlet 明治亭晚餐</p>
-      <ul class="tl">
-        <li><div class="tl-t">11/22 21:00</div><div class="tl-b"><span class="k k-move">出發</span>步行到<b>新竹客運站</b>，搭<b>日豪客運</b>往桃園機場<b>第一航廈</b> ✅ 已預約<div data-private="bus-rihao" data-label="日豪客運預約資訊" data-placeholder="預約編號、車次"></div></div></li>
-        <li><div class="tl-t">11/22 深夜</div><div class="tl-b"><span class="k k-move">報到</span>第一航廈樂桃櫃台報到、託運行李；<b>報到 01:35 截止</b>（起飛前 50 分），02:25 起飛</div></li>
-        <li><div class="tl-t">06:30</div><div class="tl-b"><span class="k k-move">入境</span>成田落地、入境、領行李；開通日本網卡（已買，11/23 起 5 天）。<b>07:30 前出關就很從容</b></div></li>
-        <li><div class="tl-t">~07:40</div><div class="tl-b"><span class="k k-move">換票</span>下到 <b>B1</b>，京成和 JR 車站在同一層：京成 Skyliner 售票機／櫃台掃 Klook 去程 QR 換票；JR 指定席售票機掃 Klook QR，<b>兩張新幹線一次領</b>。<b>這裡換 4 趟裡的 3 趟</b>（Skyliner 去程、新幹線 11/23 和 11/26），Skyliner 回程 11/27 在京成上野當天換。每趟會拿到 1–2 張紙票（乘車券和特急券有時分開印），過閘門時<b>同一趟的票一起插</b>；11/26 那趟收好，別在今天插錯</div></li>
-        <li><div class="tl-t">~07:50</div><div class="tl-b"><span class="k k-eat">早餐</span>飯店沒有（紅眼班機清晨落地，APA 15:00 才入住）。在成田 T1 <b>B1</b> 超商，或上野站買便當，帶上 09:38 はくたか吃</div></li>
-        <li><div class="tl-t">~08:12</div><div class="tl-b"><span class="k k-move">Skyliner</span><b>成田空港 → 京成上野</b> 約 44 分（✅ Klook 來回已購）。約 20 分一班，<b>08:30 前發車的任一班</b>都趕得上新幹線</div></li>
-        <li><div class="tl-t">~09:00</div><div class="tl-b"><span class="k k-move">轉乘</span>京成上野步行 8–10 分到 <b>JR 上野站</b>，新幹線月台在地下深處</div></li>
-        <li><div class="tl-t">09:38</div><div class="tl-b"><span class="k k-move">新幹線</span><span class="star">★</span> <b>はくたか 557 號 上野 → 輕井澤</b> 09:38 → 10:32 ✅ 已購票，每日運行。搭 08:12 的 Skyliner 在上野有約 40 分緩衝</div></li>
-        <li><div class="tl-t">~10:40</div><div class="tl-b"><span class="k k-move">寄行李</span>出站 1 分到 <b>APA 飯店〈輕井澤站前〉</b> 寄放行李（Check-in 15:00）</div></li>
-        <li><div class="tl-t">~11:00</div><div class="tl-b"><span class="k k-move">巴士</span>輕井澤站<b>北口</b>搭西武觀光巴士（草津・輕井澤線）到「<b>星野温泉トンボの湯</b>」約 17 分、約 ¥470；上車前看目的地牌，不是每班都到</div></li>
-        <li><div class="tl-t">~11:20</div><div class="tl-b"><span class="k k-eat">午餐</span><span class="star">★</span> <b>川上庵</b> 蕎麥麵。12 點前到還在尖峰之前，排隊不會太久</div></li>
-        <li><div class="tl-t">~12:30</div><div class="tl-b"><span class="k k-ski">泡湯</span><span class="star">★</span> 吃完蕎麥麵直接去<b>星野溫泉 蜻蜓之湯</b>：10:00–22:00，大人 ¥1,550，毛巾可租</div></li>
-        <li><div class="tl-t">14:00 多</div><div class="tl-b"><span class="k k-see">散步</span><b>榆樹街小鎮 Harunire Terrace</b> 沿湯川的木棧道慢慢逛</div></li>
-        <li><div class="tl-t">~16:00</div><div class="tl-b"><span class="k k-see">咖啡</span>在<b>丸山珈琲</b>坐到 16:00 左右</div></li>
-        <li><div class="tl-t">16:00 後</div><div class="tl-b"><span class="k k-move">回 APA</span>搭巴士回輕井澤站，APA Check-in、領寄放的行李</div></li>
-        <li><div class="tl-t">晚上</div><div class="tl-b"><span class="k k-eat">晚餐</span>穿過車站到南口 Outlet 味の街，吃<b>明治亭</b>（駒之根醬汁豬排丼）。回 APA 休息，明天 07:00 早餐、07:30 退房</div></li>
-      </ul>
-      <div class="dfoot">宿：<b>APA 飯店〈輕井澤站前〉</b> ✅</div>
-    </article>
-
-    <article class="day" style="--a:var(--teal)">
-      <div class="dhead"><span class="dno">DAY 2</span><span class="ddate">11/24（二）· 王子東館</span></div>
-      <h3 class="dtitle">搬到雪場旁 · 單板教練課 · 下午自練</h3>
-      <p class="dmove">07:30 APA 早餐 → 08:30 退房 → 🚌 南口免費接駁或步行約 18 分到東館 → 寄行李、換纜車票 → 09:15 East Rental Ski 領單板與雪鞋 → 🚶 走到スキーセンター → 10:00–13:00 教練課 → 簡單午餐 → 下午看天氣自主練習（纜車到 16:30）→ Check-in → Outlet 逛冬裝、晚餐</p>
-      <ul class="tl">
-        <li><div class="tl-t">07:30</div><div class="tl-b"><span class="k k-eat">早餐</span>APA <b>本館餐廳「四季」</b>（含早，07:00–09:30），不用趕；底層衣、雪襪在房間先穿好</div></li>
-        <li><div class="tl-t">08:30</div><div class="tl-b"><span class="k k-move">退房</span>APA 退房（時限 10:00）→ 穿過車站自由通路到<b>南口</b> → 搭<b>南口免費接駁</b>（08:00 起，約 30 分一班）或步行約 18 分（1.2 km）到 <b>王子大飯店 東館</b></div></li>
-        <li><div class="tl-t">~09:00</div><div class="tl-b"><span class="k k-move">寄行李</span>東館櫃台寄放行李到 Check-in（<b>飯店已回信確認可寄放</b>）；掃 11/24 那張纜車票 QR，在東館<b>住客專用兌換機</b>換纜車票。雪衣雪褲自備，到這裡就能全部穿好</div></li>
-        <li><div class="tl-t">~09:15</div><div class="tl-b"><span class="k k-ski">租裝備</span>✅ 已預約 11/24–11/26。到東館 1F <b>East Rental Ski</b> 出示預約確認信，領取<b>單板與雪鞋</b>（尺寸與站姿已填好；住客租借櫃台營業時間 8:00–17:00）</div></li>
-        <li><div class="tl-t">~09:35</div><div class="tl-b"><span class="k k-move">往雪場中心</span>換好雪鞋，平常的鞋子塞回寄在櫃台的行李 → 帶著板從東館走到<b>スキーセンター（雪場中心）</b>，約 10–15 分。<b>跟東館的租借櫃台是不同棟</b>。纜車 08:30 已開始營運（初滑期間 08:30–16:30，無夜滑）</div></li>
-        <li><div class="tl-t">~09:50</div><div class="tl-b"><span class="k k-move">集合</span>在<b>スキーセンター</b>與教練會合。到了先用 LINE 跟教練說你到了、站在哪</div></li>
-        <li><div class="tl-t">10:00–13:00</div><div class="tl-b"><span class="k k-ski">教練課</span><span class="star">★</span> <b>中文單板教練課</b> ✅ 已和教練約好：一對一私人課 3 小時（Klook 已訂），スキーセンター集合。費用<b>不含纜車票與雪具</b>：纜車票用住客票，雪具已另外預約<div data-private="klook-lesson" data-label="Klook 訂單編號（教練課）"></div></div></li>
-        <li><div class="tl-t">13:00</div><div class="tl-b"><span class="k k-eat">午餐</span>簡單吃就好：スキーセンター 2F <b>プリモ</b>（到 16:00）、旁邊的 <b>ku-mo</b>（最後點餐 15:00），或雪場中心前的餐車（FOREST CAFÉ 漢堡、BOBOOB 披薩）。選項見「滑雪」頁的雪場午餐表</div></li>
-        <li><div class="tl-t">~13:45</div><div class="tl-b"><span class="k k-ski">自主練習</span>看天氣自己練上午教的內容。纜車開到 <b>16:30</b>，沒有夜滑；要逛 Outlet 的話<b>練到 15:30–16:00 收</b></div></li>
-        <li><div class="tl-t">15:30 以後</div><div class="tl-b"><span class="k k-move">Check-in</span>東館 Check-in、領行李，入住 11/24–11/26。裝備過夜放哪在 Check-in 時問櫃台（雪場 Snow House 1F 有 ¥400 置物櫃，當日可重複開關）</div></li>
-        <li><div class="tl-t">~16:45</div><div class="tl-b"><span class="k k-see">逛街</span>沖完澡從東館走約 15 分到 <b>輕井澤・王子購物廣場（Outlet）</b>，營業到 <b>19:00</b>。冬季衣物：<b>THE NORTH FACE／HELLY HANSEN</b>（イースト E-19）、<b>Columbia</b>（E-08・09）、<b>adidas</b>（E-02）、<b>BEAMS</b>（ニューイースト）、<b>niko and...</b>（ニューウエスト NW07）、<b>URBAN RESEARCH</b>（TM-10）；<b>沒有 UNIQLO</b>。Patagonia 是購物廣場外約 400 m 的獨立店。平日人比較少。同一家買滿 ¥5,000（未稅）可退稅，衣服要留到 Day 5 託運前帶去做海關確認</div></li>
-        <li><div class="tl-t">~19:00</div><div class="tl-b"><span class="k k-eat">晚餐</span>Outlet <b>味の街</b>的烤肉店（跟明治亭同一條街）。吃完走回東館約 15 分，泡 <b>Forest Hot Spring</b></div></li>
-      </ul>
-      <div class="dfoot">宿：<b>輕井澤王子大飯店 東館</b> ✅</div>
-    </article>
-
-    <article class="day" style="--a:var(--teal)">
-      <div class="dhead"><span class="dno">DAY 3</span><span class="ddate">11/25（三）· 王子東館</span></div>
-      <h3 class="dtitle">滑雪第 2 天 · Outlet · 明治亭</h3>
-      <p class="dmove">🎿 飯店 ⇄ 雪場步行 → 下午滑完收板、回房沖澡 → 🚶 走到 Outlet 逛街 → 明治亭晚餐 → 回東館</p>
-      <ul class="tl">
-        <li><div class="tl-t">07:00</div><div class="tl-b"><span class="k k-eat">早餐</span>東館 <b>Karuizawa Grill</b> 07:00 ✅ 已預約（TableCheck，只訂座位，含早不另收費）。<b>2027/1/31 前，東館早餐即使含早也必須先預約</b>。Check-in 時跟櫃台說已預約；當天報姓名，出示早餐券或房卡；遲到超過 15 分鐘位子可能被取消<div data-private="tc-breakfast-1125" data-label="TableCheck 預約編號（11/25 早餐）"></div></div></li>
-        <li><div class="tl-t">09:00</div><div class="tl-b"><span class="k k-ski">滑雪 ②</span>先在東館兌換機掃 11/25 的纜車票 QR 換票，一早上場，人最少、雪況最好</div></li>
-        <li><div class="tl-t">12:30</div><div class="tl-b"><span class="k k-eat">午餐</span>當天現場決定，選項見「滑雪」頁的雪場午餐表</div></li>
-        <li><div class="tl-t">13:30</div><div class="tl-b"><span class="k k-ski">滑雪 ②</span>下午續滑，<b>15:30–16:00 收板</b>（纜車到 16:30）</div></li>
-        <li><div class="tl-t">~16:00</div><div class="tl-b"><span class="k k-move">回房</span>回房沖澡、換衣服</div></li>
-        <li><div class="tl-t">~16:45</div><div class="tl-b"><span class="k k-see">逛街</span>從東館走約 15 分到 <b>Outlet</b> 逛街</div></li>
-        <li><div class="tl-t">~19:00</div><div class="tl-b"><span class="k k-eat">晚餐</span>Outlet 味の街 <b>明治亭</b>（駒之根醬汁豬排丼）。吃完走回東館，整理行李，明天要退房</div></li>
-      </ul>
-      <div class="dfoot">宿：<b>輕井澤王子大飯店 東館</b> ✅</div>
-    </article>
-
-    <article class="day" style="--a:var(--plum)">
-      <div class="dhead"><span class="dno">DAY 4</span><span class="ddate">11/26（四）· 移到上野</span></div>
-      <h3 class="dtitle">東館退房 · 滑雪第 3 天 · 下午新幹線到上野</h3>
-      <p class="dmove">🎿 東館退房寄行李 → 滑到 13:00 → 還裝備、取行李、換衣 → 🚌 14:15 接駁車到輕井澤站 → 🚄 15:00 新幹線 → 約 16:06 上野 → APA → 樓下藥妝店 → 🚃 秋葉原逛街、Aarti 晚餐 → 回 APA 泡湯 → 宵夜一蘭拉麵</p>
-      <ul class="tl">
-        <li><div class="tl-t">07:00</div><div class="tl-b"><span class="k k-eat">早餐</span>東館 <b>Karuizawa Grill</b> 07:00 ✅ 已預約（TableCheck，注意事項同 Day 3）。選做：吃完回房收行李，可提早到約 08:30 退房、09:00 上雪場（原本 09:30 退房、10:00 開滑）<div data-private="tc-breakfast-1126" data-label="TableCheck 預約編號（11/26 早餐）"></div></div></li>
-        <li><div class="tl-t">~09:30</div><div class="tl-b"><span class="k k-move">退房</span>東館退房。時限 12:00，但滑完回來一定超過，所以<b>先退房、行李寄櫃台</b>再上雪場（<b>飯店已回信確認</b>退房後可寄放）</div></li>
-        <li><div class="tl-t">10:00</div><div class="tl-b"><span class="k k-ski">滑雪 ③</span>退房後在東館兌換機掃 11/26 的纜車票 QR 換票。最後一滑，<b>13:00 收板</b></div></li>
-        <li><div class="tl-t">13:00</div><div class="tl-b"><span class="k k-ski">還裝備</span>收板 → 東館 <b>1F 租借櫃台</b>歸還 → 東館櫃台<b>取行李</b> → 換下雪衣（問櫃台更衣處，或雪場 Snow House 1F 更衣室）</div></li>
-        <li><div class="tl-t">~13:40</div><div class="tl-b"><span class="k k-eat">午餐</span>簡單吃；來不及就到車站買便當，上新幹線吃</div></li>
-        <li><div class="tl-t">14:15</div><div class="tl-b"><span class="k k-move">接駁車</span>東館搭免費接駁車到<b>輕井澤站南口</b>。到站後離發車約半小時，在站內買伴手禮</div></li>
-        <li><div class="tl-t">15:00</div><div class="tl-b"><span class="k k-move">新幹線</span><span class="star">★</span> <b>輕井澤 → 上野</b> 15:00 發車（已改票）。查到這班是<b>あさま 620 號</b>，約 16:06 到上野；車次和座位以手上的車票為準</div></li>
-        <li><div class="tl-t">~16:20</div><div class="tl-b"><span class="k k-move">Check-in</span>JR 上野站 → 步行約 10 分到 <b>APA 飯店〈京成上野站前南〉</b>（上野 2-6-11）入住（15:00 後可入住）；有大浴場可泡</div></li>
-        <li><div class="tl-t">17:00</div><div class="tl-b"><span class="k k-see">藥妝</span>在 APA 樓下的藥妝店買好</div></li>
-        <li><div class="tl-t">之後</div><div class="tl-b"><span class="k k-see">逛街</span>到<b>秋葉原</b>逛街</div></li>
-        <li><div class="tl-t">19:00 多</div><div class="tl-b"><span class="k k-eat">晚餐</span><span class="star">★</span> <b>Aarti（インディアンレストラン アールティ）</b>印度咖哩，千代田区神田佐久間河岸 50 大岩ビル 2F</div></li>
-        <li><div class="tl-t">晚上</div><div class="tl-b"><span class="k k-move">回 APA</span>回飯店泡大浴場、休息</div></li>
-        <li><div class="tl-t">22:30–23:30</div><div class="tl-b"><span class="k k-eat">宵夜</span><b>一蘭拉麵</b></div></li>
-      </ul>
-      <div class="dfoot">宿：<b>APA 飯店〈京成上野站前南〉</b> ✅</div>
-    </article>
-
-    <article class="day" style="--a:var(--slate)">
-      <div class="dhead"><span class="dno">DAY 5</span><span class="ddate">11/27（五）· 返程</span></div>
-      <h3 class="dtitle">Skyliner 直達成田 · 返桃園</h3>
-      <p class="dmove">🚄 京成上野當天換票 → 09:00–09:20 發車的 Skyliner → 約 10:05 成田第一航廈 ｜ ✈ MM621 12:55 → 桃園 16:15</p>
-      <ul class="tl">
-        <li><div class="tl-t">07:30</div><div class="tl-b"><span class="k k-eat">早餐</span>APA 1F 早餐 07:00–10:00（含早，和洋海鮮可選），慢慢吃</div></li>
-        <li><div class="tl-t">~08:50</div><div class="tl-b"><span class="k k-move">退房</span>APA 退房（時限 10:00），步行約 5 分到 <b>京成上野站</b></div></li>
-        <li><div class="tl-t">~09:00</div><div class="tl-b"><span class="k k-move">換票</span>京成 Skyliner 售票機／櫃台掃 Klook <b>回程 QR</b>，回程只能<b>當天劃位</b>，就在這裡選班次</div></li>
-        <li><div class="tl-t">~09:15</div><div class="tl-b"><span class="k k-move">Skyliner</span><span class="star">★</span> <b>京成上野 → 成田空港 第一航廈</b> 約 45 分（✅ 來回已購），選 <b>09:00–09:20 發車</b>的班次</div></li>
-        <li><div class="tl-t">~10:05</div><div class="tl-b"><span class="k k-move">報到</span>抵第一航廈（Skyliner 先停第二航廈，坐到終點）。樂桃報到 12:05 截止，時間很寬裕。有退稅商品的話，<b>託運行李前</b>先到免稅手續機台做海關確認。出境後有時間再找<b>芝麻明 EX</b>、買伴手禮，吃午餐</div></li>
-        <li><div class="tl-t">12:55</div><div class="tl-b"><span class="k k-move">起飛</span>MM621 成田 → 桃園，16:15 抵達</div></li>
-      </ul>
-      <div class="dfoot">今日返台，行程完成 ✈</div>
-    </article>
-    </div>
-  </section>
-
-  <!-- ===== 03 住宿 ===== -->
-  <section class="view">
-    <div class="v-head">
-      <div class="eyebrow">Lodging</div>
-      <h2 class="v-title">住宿</h2>
-      <p class="lede">四晚全數訂妥，Agoda 三筆訂單皆為「已確認」。第一晚靠輕井澤站方便進出，中間兩晚靠雪場方便滑雪，最後一晚移到上野讓回程不趕。</p>
-    </div>
-    <div class="lodges">
-      <div class="lodge" style="--a:var(--indigo)">
-        <div class="l-top"><span class="l-chk">✅ Agoda 已確認</span><span class="l-when">輕井澤站前 · 1 晚 · 11/23 15:00 入住 → 11/24 10:00 退房 · 含早餐</span></div>
-        <div class="l-area">輕井澤站</div>
-        <div class="l-name">APA 飯店〈輕井澤站前〉輕井澤莊</div>
-        <div class="l-desc">輕井澤站北口步行約 1–2 分。抵達日中午先寄行李，15:00 入住；紅眼班機後的補眠站。早餐在本館餐廳「四季」07:00–09:30（最後入場 09:00），Day 2 一開門就吃。</div>
-        <div class="l-pick">◆ 待確認：Check-in 前寄放行李（APA 一般可以，Day 1 到櫃台問一聲）</div>
-        <div data-private="lodge-apa-karuizawa" data-label="Agoda 訂單編號"></div>
-      </div>
-      <div class="lodge" style="--a:var(--teal)">
-        <div class="l-top"><span class="l-chk">✅ Agoda 已確認</span><span class="l-when">雪場旁 · 2 晚連泊 · 11/24 15:00 入住 → 11/26 12:00 退房 · 含早餐</span></div>
-        <div class="l-area">王子雪場</div>
-        <div class="l-name">輕井澤王子大飯店 東館</div>
-        <div class="l-desc">緊鄰王子雪場與 Outlet，走路到纜車。車站南口有免費接駁巴士，步行也約 10–15 分。滑雪三天的基地。</div>
-        <div class="l-pick">◆ 已查：Check-in 15:00／out 12:00；Forest Hot Spring 天然溫泉 07:00–23:00（最後入場 22:30），住客 ¥150；1F 有住客專用租借櫃台與纜車票兌換機。早餐已含在訂單。<b>行李寄放已獲飯店回信確認</b>：入住前、退房後都可以，拿到櫃台即可。訂房部聯絡：spw-karuizawa-rsv@seibugroup.jp</div>
-        <div data-private="lodge-prince-east" data-label="Agoda 訂單編號"></div>
-      </div>
-      <div class="lodge" style="--a:var(--plum)">
-        <div class="l-top"><span class="l-chk">✅ Agoda 已確認</span><span class="l-when">上野 · 1 晚 · 11/26 15:00 入住 → 11/27 10:00 退房 · 含早餐</span></div>
-        <div class="l-area">京成上野站</div>
-        <div class="l-name">APA 飯店〈京成上野站前南〉</div>
-        <div class="l-desc">東京都台東区上野 2-6-11，2026 年 8 月新開幕，有大浴場。早餐在 1F 餐廳 07:00–10:00。京成上野站步行約 5 分，隔天 Skyliner 直達成田第一航廈約 45 分。Day 4 從輕井澤搭新幹線到 JR 上野站，步行約 10 分；晚上阿美橫町、上野広小路就在旁邊。</div>
-        <div class="l-pick">◆ 退房時限 10:00，Day 5 約 09:00 出門剛好；Day 4 約 16:20 抵達，已過 15:00 入住時間</div>
-        <div data-private="lodge-apa-ueno" data-label="Agoda 訂單編號"></div>
-      </div>
-    </div>
-    <div class="box plain"><b>搬家兩次：</b>Day 2 早上 APA 輕井澤 → 東館（車站到雪場，步行或接駁）；Day 4 下午 東館 → 輕井澤站 → 新幹線 → 上野 APA。Day 4 記得先在東館取行李再去車站。</div>
-  </section>
-
-  <!-- ===== 04 滑雪 ===== -->
-  <section class="view">
-    <div class="v-head">
-      <div class="eyebrow">Ski</div>
-      <h2 class="v-title">滑雪</h2>
-      <p class="lede">三天都在輕井澤王子大飯店滑雪場。初雪季雪道有限，以練習、適應裝備為主，不追求滑完全場。</p>
-    </div>
-    <h3 class="sec-h">雪場</h3>
-    <div class="steps">
-      <div class="step" style="--a:var(--teal)"><div class="step-t">輕井澤王子大飯店滑雪場</div><div class="step-d"><a class="gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=%E8%BB%BD%E4%BA%95%E6%B2%A2%E3%83%97%E3%83%AA%E3%83%B3%E3%82%B9%E3%83%9B%E3%83%86%E3%83%AB%E3%82%B9%E3%82%AD%E3%83%BC%E5%A0%B4">📍 軽井沢プリンスホテルスキー場</a> 車站南口步行約 10 分，Outlet 旁。以人工造雪聞名，長野縣內最早開幕的雪場之一。</div><div class="step-n">往年 11/1 開幕，開幕初期只開 2 條約 400 m 的短雪道，之後陸續開放，1 月上旬才全開 14 條。11/24–26 預期開放數約 3–6 條（需屆時看官網）。</div></div>
-      <div class="step" style="--a:var(--teal)"><div class="step-t">纜車票（住客價，一天一張）</div><div class="step-d">Webket「Prince Grand Resort Karuizawa 住宿專用」→ <b>飯店客人的纜車票</b>，每張 ¥7,000。<b>✅ 11/24・11/25・11/26 三張皆已購</b>。</div><div class="step-n">住客價比網路預售（¥7,500）、現場（¥8,000）便宜。每張各有一個 QR，當天早上在東館內住客專用兌換機換成纜車票。</div></div>
-      <div class="step" style="--a:var(--teal)"><div class="step-t">裝備租借 ✅ 已預約（11/24–11/26）</div><div class="step-d"><b>單板組 スノーボードセット（板＋雪鞋）</b>，其他裝備自備。11/24 早上到東館 1F <b>East Rental Ski</b> 出示預約確認信領取，Day 4 13:00 收板後還到同一個櫃台（住客租借櫃台營業時間 8:00–17:00）。</div><div class="step-n">預約要更改就回覆確認信上的租借櫃台信箱。手套、毛帽、護目鏡雪場只賣不租，記得帶。</div><div data-private="rental-east" data-label="East Rental Ski 預約編號"></div></div>
-    </div>
-
-    <h3 class="sec-h">三天節奏</h3>
-    <div class="scroll-x">
-      <table class="tbl">
-        <thead><tr><th>日期</th><th>住</th><th>安排</th><th>重點</th></tr></thead>
-        <tbody>
-          <tr><td class="lbl">Day 2 · 11/24</td><td class="seg">王子東館</td><td>APA 退房、東館寄行李、租裝備，10:00–13:00 單板教練課、下午自主練習，入住</td><td class="num">上課</td></tr>
-          <tr><td class="lbl">Day 3 · 11/25</td><td class="seg">王子東館</td><td>滑雪第 2 天，傍晚 Outlet 逛街，晚餐明治亭</td><td class="num">主力日</td></tr>
-          <tr><td class="lbl">Day 4 · 11/26</td><td class="seg">上野 APA</td><td>東館退房寄行李，滑到 13:00，還裝備取行李，14:15 接駁車，15:00 新幹線到上野</td><td class="num">半天收尾</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <div class="box"><b>雪況：</b>11 月下旬是初雪季，人工造雪只開部分雪道，以練習、熟悉裝備為主。這趟是專程滑雪，雪道少也三天都滑，不另排觀光備案。</div>
-
-    <h3 class="sec-h">滑一整天怎麼過</h3>
-    <div class="steps">
-      <div class="step" style="--a:var(--teal)"><div class="step-t">營業時間</div><div class="step-d">初滑り期間（10/31–12/18）纜車 <b>08:30–16:30</b>，沒有夜滑。雪場中心 08:00 開；東館 East Rental Ski（住客租借櫃台）營業時間 8:00–17:00。</div><div class="step-n">12/19 後才改成 08:00–17:00；你去的三天都是 08:30 開始。</div></div>
-      <div class="step" style="--a:var(--teal)"><div class="step-t">不用背背包</div><div class="step-d">東館就在雪場旁，<b>Day 3 可以隨時回房間休息、喝水、上廁所</b>。Day 2 入住前、Day 4 退房後，大行李寄東館櫃台，小東西放雪場 <b>Snow House 1F 投幣置物櫃</b>（約 ¥400–500，當日可重複開關）。</div><div class="step-n">Snow House 2F 有<b>免費休息區</b>；雪場中心有自動販賣機和餐廳，水不用自己扛。身上口袋放手機、纜車票、面紙、護唇膏就夠。裝備晚上怎麼放，Day 2 領裝備時問 East Rental Ski。</div></div>
-      <div class="step" style="--a:var(--teal)"><div class="step-t">一天的節奏（以 Day 3 為例）</div><div class="step-d">07:00 Karuizawa Grill 早餐（已預約）→ 08:15 東館兌換機掃當天纜車票 QR → <b>08:30 開滑</b> → 10:30 回房間或休息區喝水 → <b>11:30 午餐</b>（避開 12 點尖峰）→ 13:00 下午場 → <b>16:30 纜車停</b>、回房沖澡 → 晚餐。</div><div class="step-n">口碑提到假日中午用餐很擠；你去的是平日，提早到 11:30 吃就更從容。</div></div>
-    </div>
-
-    <h3 class="sec-h">雪場午餐：<span style="white-space:nowrap">初滑期間（11/24–26）有開的店</span></h3>
-    <div class="scroll-x">
-      <table class="tbl">
-        <thead><tr><th>店</th><th>位置</th><th>吃什麼</th><th>時間</th></tr></thead>
-        <tbody>
-          <tr><td class="seg">プリモ スキー場店</td><td>雪場中心 2F</td><td>義大利麵、沙拉</td><td class="lbl">08:30–16:00</td></tr>
-          <tr><td class="seg">AMERICAN DINING ku-mo</td><td>雪場中心 2F 旁</td><td>漢堡、美式，有酒</td><td class="lbl">11:00–16:00（L.O. 15:00）</td></tr>
-          <tr><td class="seg">ゲレンデ テラッセ</td><td>雪場中心內</td><td>燉牛肉、咖啡</td><td class="lbl">初滑期 08:30–16:30</td></tr>
-          <tr><td class="seg">MAKIBI</td><td>東館高速纜車乘車處旁</td><td>柴火牛排、咖哩，午餐 ¥3,500 起（+13%）；東館唯一可穿雪鞋入內</td><td class="lbl">11:00–15:30（L.O. 15:00）</td></tr>
-          <tr><td class="seg">餐車 FOREST CAFÉ</td><td>雪場中心前停車場</td><td>漢堡、可麗餅</td><td class="lbl">10:30–17:00</td></tr>
-          <tr><td class="seg">餐車 BOBOOB</td><td>雪場中心前</td><td>披薩、甜點</td><td class="lbl">11:00–16:30</td></tr>
-          <tr><td class="seg">餐車 ファミール・ド・軽井沢</td><td>雪場中心前停車場</td><td>沙威瑪、皮塔餅</td><td class="lbl">11:00–17:00</td></tr>
-          <tr><td class="seg">餐車 YAMA KITCHEN</td><td>Snowman Park 下方</td><td>熱飲</td><td class="lbl">10:00–16:00</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <div class="box plain">2026–27 季官方資料（11/14 查）。<b>そば蔵 丁子庵、スノーバル ヴィゴーレ 12/19 才開</b>，這趟吃不到。西區餐車（UMAKICHI 等）在うさぎ山那邊，初滑期離開放雪道很遠，不建議。官網沒標價，一般雪場餐點約 ¥1,500–2,500。<br>其他選擇：東館 Karuizawa Grill 午餐套餐 ¥2,800 起（+13%）、Outlet 美食街。</div>
-  </section>
-
-  <!-- ===== 05 交通 ===== -->
-  <section class="view">
-    <div class="v-head">
-      <div class="eyebrow">Transport</div>
-      <h2 class="v-title">交通</h2>
-      <p class="lede">四段長途：Day 1 成田 → 京成上野 → 輕井澤，Day 4 輕井澤 → 上野，Day 5 京成上野 → 成田。去回都從上野進出，不進東京站。中間都在輕井澤站與雪場之間步行／接駁。地點名稱都是按鈕，點一下開 Google Maps。時刻與票價為概略，訂票時以官方為準。</p>
-    </div>
-
-    <h3 class="sec-h">四班車（✅ 皆已在 Klook 購買）</h3>
-    <div class="scroll-x">
-      <table class="tbl">
-        <thead><tr><th>日期</th><th>區間</th><th>班次</th><th>車資</th></tr></thead>
-        <tbody>
-          <tr><td class="lbl">Day 1 · 11/23</td><td class="seg">成田空港 → 京成上野</td><td>Skyliner，換票時選班次：<b>08:30 前發車</b>任一班</td><td class="num">約 ¥2,570</td></tr>
-          <tr><td class="lbl">Day 1 · 11/23</td><td class="seg">上野 → 輕井澤</td><td><b>はくたか 557 號</b> 09:38 → 10:32</td><td class="num">約 ¥5,300</td></tr>
-          <tr><td class="lbl">Day 4 · 11/26</td><td class="seg">輕井澤 → 上野</td><td><b>あさま 620 號</b> 15:00 → 約 16:06（已改票，原訂はくたか 568；以車票為準）</td><td class="num">約 ¥5,300</td></tr>
-          <tr><td class="lbl">Day 5 · 11/27</td><td class="seg">京成上野 → 成田 第一航廈</td><td>Skyliner，當天換票選班次：<b>09:00–09:20 發車</b></td><td class="num">約 ¥2,570</td></tr>
-        </tbody>
-        <tfoot><tr><td colspan="3">長途合計（概估，Klook 實際價格可能略低）</td><td class="num">約 ¥15,700</td></tr></tfoot>
-      </table>
-    </div>
-    <div class="box plain"><b>Klook 怎麼選：</b>Skyliner 選「<b>京成電鐵 Skyliner 車票</b>」裡的<b>來回票</b>，日期選 11/23；沒有來回就買兩張單程（11/23、11/27）。不要選含「東京地鐵通票」的方案，你在東京只住上野一晚，走路就到。新幹線出發站、到達站都選<b>上野</b>（不是東京），普通車指定席。</div>
-
-    <h3 class="sec-h">在哪換成實體票</h3>
-    <div class="scroll-x">
-      <table class="tbl">
-        <thead><tr><th>票</th><th>狀態</th><th>在哪換</th></tr></thead>
-        <tbody>
-          <tr><td class="seg">Skyliner 來回</td><td>✅ 已購（Klook）</td><td>去程：11/23 成田 T1 <b>B1</b>；回程：11/27 <b>京成上野</b>（只能當天劃位）</td></tr>
-          <tr><td class="seg">新幹線 11/23 はくたか 557</td><td>✅ 已購（Klook）</td><td>11/23 成田 T1 <b>B1</b> JR 指定席售票機掃 QR</td></tr>
-          <tr><td class="seg">新幹線 11/26（15:00 班次）</td><td>✅ 已改票</td><td>用手上改好的新車票進站</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <div class="box plain">換票方式以 <b>Klook 憑證頁寫的為準</b>。成田第一航廈 B1 同一層有京成和 JR 兩個車站；Skyliner 櫃台約 07:00 開，京成上野的換票點約 05:10–20:20。
+    <div class="card">
+      <div class="bk-h"><h3>Skyliner 來回</h3><span class="st">✅ Klook</span></div>
+      <p class="bk-l">去程 11/23 · 成田 B1 換票</p>
+      <p class="bk-l">回程 11/27 · 京成上野當天換票</p>
       <div data-private="klook-skyliner" data-label="Klook 訂單編號（Skyliner）"></div>
+    </div>
+    <div class="card">
+      <div class="bk-h"><h3>新幹線 上野 ⇄ 輕井澤</h3><span class="st">✅ Klook</span></div>
+      <p class="bk-l">11/23 はくたか 557　上野 09:38 → 輕井澤 10:32</p>
+      <p class="bk-l">11/26 あさま 620　輕井澤 15:00 → 上野 16:06</p>
       <div data-private="klook-shinkansen" data-label="Klook 訂單編號（新幹線）"></div>
     </div>
-    <div class="box"><b>11/23 是日本的勤労感謝の日</b>，也是 11/21–11/23 三連休的最後一天。人潮主要是從輕井澤回東京，你走的是反方向，不至於擠，但新幹線還是一開賣就訂。</div>
-
-    <h3 class="sec-h">前一晚｜到桃園機場</h3>
-    <div class="steps">
-      <div class="step" style="--a:var(--indigo)"><div class="step-t">11/22 21:00 日豪客運 ✅ 已預約</div><div class="step-d">步行到<b>新竹客運站</b>上車，往桃園機場<b>第一航廈</b>。到了先去樂桃櫃台報到、託運行李，<b>報到 01:35 截止</b>（起飛前 50 分），02:25 起飛。</div><div class="step-n">預約編號填在下面的私人欄位，只存在這支手機。樂桃櫃台幾點開用樂桃 App 確認，早到可能要等一下。</div><div data-private="bus-rihao" data-label="日豪客運預約資訊" data-placeholder="預約編號、車次"></div></div>
     </div>
-    <h3 class="sec-h">Day 1｜成田 → 京成上野 → 輕井澤</h3>
-    <div class="steps">
-      <div class="step" style="--a:var(--indigo)"><div class="step-t">06:30 抵達 · 07:30 前出關</div><div class="step-d"><a class="gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=%E6%88%90%E7%94%B0%E7%A9%BA%E6%B8%AF+%E7%AC%AC1%E3%82%BF%E3%83%BC%E3%83%9F%E3%83%8A%E3%83%AB">📍 成田空港 第1ターミナル</a> 入境領行李 → 往下到 <b>B1</b>，京成和 JR 車站都在這一層。</div><div class="step-n">紅眼班機 06:30 落地，出關抓 1 小時都還很寬。</div></div>
-      <div class="step" style="--a:var(--indigo)"><div class="step-t">~07:40 換票</div><div class="step-d">① 京成 <b>Skyliner 售票機或櫃台</b>掃 Klook 去程 QR，選 08:30 前發車的班次。② JR 成田空港站的<b>指定席售票機</b>掃 Klook 新幹線 QR，<b>11/23 和 11/26 兩張一次領出</b>。</div><div class="step-n">四趟裡在這裡換三趟；回程 Skyliner 在這裡換不了，要 11/27 在京成上野當天換。每趟 1–2 張紙票（乘車券、特急券有時分開），同一趟的票一起插閘門。換票方式以 Klook 憑證寫的為準。</div></div>
-      <div class="step" style="--a:var(--indigo)"><div class="step-t">~08:12 Skyliner</div><div class="step-d">Skyliner → <a class="gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=%E4%BA%AC%E6%88%90%E4%B8%8A%E9%87%8E%E9%A7%85">📍 京成上野駅</a> 約 44 分 → 步行 8–10 分 → <a class="gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=JR+%E4%B8%8A%E9%87%8E%E9%A7%85">📍 JR 上野駅</a>，下到地下新幹線月台。</div><div class="step-n">Skyliner 約 20 分一班；08:12 那班到上野約 08:56，離新幹線還有 40 分。最晚的 08:28 也還有 10 多分。</div></div>
-      <div class="step" style="--a:var(--indigo)"><div class="step-t">09:38 新幹線</div><div class="step-d"><b>はくたか 557 號</b> 上野 09:38 → <a class="gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=JR+%E8%BB%BD%E4%BA%95%E6%B2%A2%E9%A7%85">📍 JR 軽井沢駅</a> 10:32，每日運行。</div><div class="step-n">萬一出關極慢錯過，依 JR 規定同一張票可改搭當天後續班次的自由席。北口出站 1 分即 <a class="gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=%E3%82%A2%E3%83%91%E3%83%9B%E3%83%86%E3%83%AB+%E8%BB%BD%E4%BA%95%E6%B2%A2%E9%A7%85%E5%89%8D">📍 アパホテル〈軽井沢駅前〉</a> 寄行李。</div></div>
-      <div class="step" style="--a:var(--pine)"><div class="step-t">~11:00 → 星野區</div><div class="step-d"><a class="gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=%E8%BB%BD%E4%BA%95%E6%B2%A2%E9%A7%85+%E5%8C%97%E5%8F%A3+%E3%83%90%E3%82%B9%E4%B9%97%E3%82%8A%E5%A0%B4">📍 軽井沢駅 北口バス乗り場</a> 搭西武觀光巴士（草津・輕井沢線）約 17 分 → <a class="gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=%E6%98%9F%E9%87%8E%E6%B8%A9%E6%B3%89+%E3%83%88%E3%83%B3%E3%83%9C%E3%81%AE%E6%B9%AF">📍 星野温泉 トンボの湯</a> 巴士站下車，<a class="gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=%E3%83%8F%E3%83%AB%E3%83%8B%E3%83%AC%E3%83%86%E3%83%A9%E3%82%B9+%E8%BB%BD%E4%BA%95%E6%B2%A2">📍 ハルニレテラス</a> 與蜻蜓之湯步行 1–3 分。午餐 <a class="gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=%E5%B7%9D%E4%B8%8A%E5%BA%B5+%E3%83%8F%E3%83%AB%E3%83%8B%E3%83%AC%E3%83%86%E3%83%A9%E3%82%B9">📍 川上庵 ハルニレテラス店</a>。</div><div class="step-n">約 ¥470，可刷 Suica（行前確認）；約每小時 1–2 班，上車前看目的地牌是否寫「星野温泉トンボの湯」。星野區的免費接駁車只給星のや住客，不能搭。替代：しなの鉄道到中軽井沢駅 4 分，再步行約 15–20 分；計程車約 15 分、約 ¥2,800。回程在同一站搭回輕井澤站，晚上班次少，先查末班；沒車就搭到中軽井沢站轉しなの鉄道，或叫計程車。</div></div>
+    <div class="col">
+    <h2 class="sec">住宿</h2>
+    <div class="card">
+      <div class="bk-h"><h3>APA 飯店〈輕井澤站前〉</h3><span class="st">✅ Agoda</span></div>
+      <p class="bk-l">11/23 15:00 入住 → 11/24 10:00 退房 · 含早餐</p>
+      <p class="bk-go"><a class="go go-txt" href="https://www.google.com/maps/search/?api=1&amp;query=%E3%82%A2%E3%83%91%E3%83%9B%E3%83%86%E3%83%AB+%E8%BB%BD%E4%BA%95%E6%B2%A2%E9%A7%85%E5%89%8D" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg><span>導航</span></a></p>
+      <div data-private="lodge-apa-karuizawa" data-label="Agoda 訂單編號"></div>
     </div>
-
-    <h3 class="sec-h">Day 2｜車站 → 王子東館 → 雪場</h3>
-    <div class="steps">
-      <div class="step" style="--a:var(--teal)"><div class="step-t">站前 → 東館</div><div class="step-d">APA → 車站南口 → <a class="gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=%E8%BB%BD%E4%BA%95%E6%B2%A2%E3%83%97%E3%83%AA%E3%83%B3%E3%82%B9%E3%83%9B%E3%83%86%E3%83%AB%E3%82%A4%E3%83%BC%E3%82%B9%E3%83%88">📍 軽井沢プリンスホテル イースト</a>：穿過車站自由通路到南口，步行約 18 分、1.2 km；或南口免費接駁，08:00–21:00 約 30 分一班。</div><div class="step-n">Day 2 走路 07:30 出發 07:50 到，比等 08:00 第一班接駁快；行李多或結冰就搭接駁。</div></div>
-      <div class="step" style="--a:var(--teal)"><div class="step-t">東館 → 雪場</div><div class="step-d">東館 → <a class="gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=%E8%BB%BD%E4%BA%95%E6%B2%A2%E3%83%97%E3%83%AA%E3%83%B3%E3%82%B9%E3%83%9B%E3%83%86%E3%83%AB%E3%82%B9%E3%82%AD%E3%83%BC%E5%A0%B4">📍 軽井沢プリンスホテルスキー場</a> 租借中心與纜車，步行即到。<b>スキーセンター（雪場中心）</b>在雪場中段、靠 Outlet 那側，從東館走約 10–15 分 <a class="gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=%E8%BB%BD%E4%BA%95%E6%B2%A2%E3%83%97%E3%83%AA%E3%83%B3%E3%82%B9%E3%83%9B%E3%83%86%E3%83%AB%E3%82%B9%E3%82%AD%E3%83%BC%E5%A0%B4+%E3%82%B9%E3%82%AD%E3%83%BC%E3%82%BB%E3%83%B3%E3%82%BF%E3%83%BC">📍 スキーセンター</a>。</div><div class="step-n">Day 2–4 每天都是這段。Day 2 教練課在スキーセンター集合。</div></div>
+    <div class="card">
+      <div class="bk-h"><h3>輕井澤王子大飯店 東館</h3><span class="st">✅ Agoda</span></div>
+      <p class="bk-l">11/24 15:00 入住 → 11/26 12:00 退房 · 含早餐</p>
+      <p class="bk-go"><a class="go go-txt" href="https://www.google.com/maps/search/?api=1&amp;query=%E8%BB%BD%E4%BA%95%E6%B2%A2%E3%83%97%E3%83%AA%E3%83%B3%E3%82%B9%E3%83%9B%E3%83%86%E3%83%AB%E3%82%A4%E3%83%BC%E3%82%B9%E3%83%88" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg><span>導航</span></a></p>
+      <div data-private="lodge-prince-east" data-label="Agoda 訂單編號"></div>
     </div>
-
-    <h3 class="sec-h">Day 4｜雪場 → 東館取行李 → 輕井澤站 → 上野</h3>
-    <div class="steps">
-      <div class="step" style="--a:var(--teal)"><div class="step-t">13:00 還裝備 · 取行李 · 14:15 接駁車</div><div class="step-d">東館 1F 租借櫃台歸還 → <a class="gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=%E8%BB%BD%E4%BA%95%E6%B2%A2%E3%83%97%E3%83%AA%E3%83%B3%E3%82%B9%E3%83%9B%E3%83%86%E3%83%AB%E3%82%A4%E3%83%BC%E3%82%B9%E3%83%88">📍 軽井沢プリンスホテル イースト</a> 櫃台取行李 → 換下雪衣 → <b>14:15 免費接駁車</b>到 <a class="gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=JR+%E8%BB%BD%E4%BA%95%E6%B2%A2%E9%A7%85">📍 JR 軽井沢駅</a>。</div><div class="step-n">換衣可問櫃台更衣處，或雪場 Snow House 1F 更衣室（¥400 置物櫃）。約 14:25 到車站，離發車約半小時，站內買伴手禮。</div></div>
-      <div class="step" style="--a:var(--plum)"><div class="step-t">15:00 新幹線</div><div class="step-d"><b>あさま 620 號</b>（已改票，以車票為準）輕井澤 15:00 → <a class="gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=JR+%E4%B8%8A%E9%87%8E%E9%A7%85">📍 JR 上野駅</a> 約 16:06 → 步行約 10 分到 <a class="gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=%E3%82%A2%E3%83%91%E3%83%9B%E3%83%86%E3%83%AB+%E4%BA%AC%E6%88%90%E4%B8%8A%E9%87%8E%E9%A7%85%E5%89%8D%E5%8D%97+%E5%8F%B0%E6%9D%B1%E5%8C%BA%E4%B8%8A%E9%87%8E2-6-11">📍 アパホテル〈京成上野駅前南〉</a>。</div><div class="step-n">上野站新幹線月台在地下深處，出站到飯店（上野 2-6-11）約 10 分。</div></div>
-      <div class="step" style="--a:var(--plum)"><div class="step-t">~18:15 晚餐 · 秋葉原</div><div class="step-d">APA 步行到 <a class="gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=JR+%E5%BE%A1%E5%BE%92%E7%94%BA%E9%A7%85">📍 JR 御徒町駅</a> → 山手線／京濱東北線 1 站 → <a class="gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=JR+%E7%A7%8B%E8%91%89%E5%8E%9F%E9%A7%85+%E6%98%AD%E5%92%8C%E9%80%9A%E3%82%8A%E5%8F%A3">📍 JR 秋葉原駅 昭和通り口</a> → 步行約 4 分到 <a class="gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=%E3%82%A4%E3%83%B3%E3%83%87%E3%82%A3%E3%82%A2%E3%83%B3%E3%83%AC%E3%82%B9%E3%83%88%E3%83%A9%E3%83%B3+%E3%82%A2%E3%83%BC%E3%83%AB%E3%83%86%E3%82%A3+%E5%8D%83%E4%BB%A3%E7%94%B0%E5%8C%BA%E7%A5%9E%E7%94%B0%E4%BD%90%E4%B9%85%E9%96%93%E6%B2%B3%E5%B2%B850">📍 アールティ（大岩ビル 2F）</a>。</div><div class="step-n">藥妝已在 APA 樓下買好。回程搭回御徒町走回 APA。餐廳只收現金。</div></div>
+    <div class="card">
+      <div class="bk-h"><h3>APA 飯店〈京成上野站前南〉</h3><span class="st">✅ Agoda</span></div>
+      <p class="bk-l">11/26 15:00 入住 → 11/27 10:00 退房 · 含早餐</p>
+      <p class="bk-go"><a class="go go-txt" href="https://www.google.com/maps/search/?api=1&amp;query=%E3%82%A2%E3%83%91%E3%83%9B%E3%83%86%E3%83%AB+%E4%BA%AC%E6%88%90%E4%B8%8A%E9%87%8E%E9%A7%85%E5%89%8D%E5%8D%97+%E5%8F%B0%E6%9D%B1%E5%8C%BA%E4%B8%8A%E9%87%8E2-6-11" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg><span>導航</span></a></p>
+      <div data-private="lodge-apa-ueno" data-label="Agoda 訂單編號"></div>
     </div>
-
-    <h3 class="sec-h">Day 5｜京成上野 → 成田第一航廈</h3>
-    <div class="steps">
-      <div class="step" style="--a:var(--slate)"><div class="step-t">~09:00 換票 · ~09:15 Skyliner</div><div class="step-d">APA 步行約 5 分 → <a class="gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=%E4%BA%AC%E6%88%90%E4%B8%8A%E9%87%8E%E9%A7%85">📍 京成上野駅</a> 售票機／櫃台掃 Klook 回程 QR 當天劃位 → Skyliner 約 45 分 → <a class="gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=%E6%88%90%E7%94%B0%E7%A9%BA%E6%B8%AF+%E7%AC%AC1%E3%82%BF%E3%83%BC%E3%83%9F%E3%83%8A%E3%83%AB">📍 成田空港 第1ターミナル</a>。</div><div class="step-n">選 09:00–09:20 發車的班次，約 10:05 到第一航廈。Skyliner 先停第二航廈再到第一航廈，坐到終點。樂桃報到 12:05 截止。</div></div>
     </div>
+    <div class="col">
+    <h2 class="sec">滑雪</h2>
+    <div class="card">
+      <div class="bk-h"><h3>纜車票（住客價）</h3><span class="st">✅ 三張</span></div>
+      <p class="bk-l">11/24・11/25・11/26 · 東館兌換機換票</p>
+    </div>
+    <div class="card">
+      <div class="bk-h"><h3>雪具：單板＋雪鞋</h3><span class="st">✅ 已預約</span></div>
+      <p class="bk-l">11/24–11/26 · 東館 1F East Rental Ski</p>
+      <div data-private="rental-east" data-label="East Rental Ski 預約編號"></div>
+    </div>
+    <div class="card">
+      <div class="bk-h"><h3>中文單板教練課</h3><span class="st">✅ Klook</span></div>
+      <p class="bk-l">11/24 10:00–13:00 · スキーセンター集合</p>
+      <div data-private="klook-lesson" data-label="Klook 訂單編號（教練課）"></div>
+    </div>
+    <h2 class="sec">餐廳</h2>
+    <div class="card">
+      <div class="bk-h"><h3>東館早餐 Karuizawa Grill</h3><span class="st">✅ TableCheck</span></div>
+      <p class="bk-l">11/25、11/26 · 07:00</p>
+      <div data-private="tc-breakfast-1125" data-label="TableCheck 預約編號（11/25 早餐）"></div>
+      <div data-private="tc-breakfast-1126" data-label="TableCheck 預約編號（11/26 早餐）"></div>
+    </div>
+    </div>
+    </div>
+    </div>
+  </div>
 
-    <div class="box plain"><b>使用提醒：</b>車票透過 Klook 購買，換票方式以 Klook 憑證為準；票價、雪道開放數行前以京成電鐵、JR 東日本、王子飯店官網確認，航班以樂桃 App 為準。</div>
-  </section>
-
+  <!-- ===== 清單：行李、採買、待辦 ===== -->
+  <div class="view" id="v-list">
+    <div class="wrap">
+    <div class="cols">
+    <div class="col">
+    <h2 class="sec">出發前</h2>
+    <div class="card">
+      <h3 class="list-h">自備物品</h3>
+      <ul class="kit-list">
+        <li data-todo="pack-wear">雪衣雪褲</li>
+        <li data-todo="pack-gloves">手套</li>
+        <li data-todo="pack-beanie">安全帽</li>
+        <li data-todo="pack-goggles">護目鏡</li>
+        <li data-todo="pack-pads">防摔褲</li>
+        <li data-todo="pack-socks">厚襪</li>
+        <li data-todo="pack-warmers">暖暖包</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3 class="list-h">QR 截圖存手機</h3>
+      <ul class="kit-list">
+        <li data-todo="qr-klook">Klook 車票三張</li>
+        <li data-todo="qr-lift">纜車票三張</li>
+        <li data-todo="qr-rental">雪具預約確認信</li>
+        <li data-todo="qr-vjw">Visit Japan Web</li>
+      </ul>
+    </div>
+    </div>
+    <div class="col">
+    <h2 class="sec">旅途中</h2>
+    <div class="card">
+      <h3 class="list-h">換票</h3>
+      <ul class="kit-list">
+        <li data-todo="swap-skyliner-out">11/23 成田：Skyliner 去程</li>
+        <li data-todo="swap-shinkansen">11/23 成田：新幹線兩張</li>
+        <li data-todo="swap-skyliner-back">11/27 京成上野：Skyliner 回程</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3 class="list-h">到現場要做</h3>
+      <ul class="kit-list">
+        <li data-todo="ask-apa-luggage">Day 1 到 APA 輕井澤先寄行李</li>
+        <li data-todo="ask-east-checkin">東館 Check-in：告知早餐已預約</li>
+        <li data-todo="ask-harunire-lights" data-done>榆樹街小鎮聖誕點燈</li>
+        <li data-todo="cancel-primrose" data-done>取消 Primrose 預約</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3 class="list-h">採買</h3>
+      <ul class="kit-list">
+        <li data-todo="shop-eve">EVE 止痛藥</li>
+        <li data-todo="shop-sesamin">芝麻明 EX</li>
+        <li data-todo="shop-cleandental">牙膏 クリーンデンタル 美白ケア</li>
+        <li data-todo="shop-omiyage">伴手禮</li>
+      </ul>
+    </div>
+    </div>
+    <div class="col">
+    <h2 class="sec">這支手機</h2>
+    <div class="card">
+      <div data-private="notes" data-label="私人備註" data-multiline data-placeholder="保單號碼、緊急聯絡電話、信用卡掛失專線…"></div>
+    </div>
+    <div data-kit-panel style="margin-top:10px"></div>
+    </div>
+    </div>
+    </div>
+  </div>
 </main>
 
-<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="單日行程" hidden>
-  <header class="sheet-bar">
-    <button class="sheet-x" id="sheetx" aria-label="關閉">
-      <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
-    </button>
-    <div class="sheet-id"><span class="sheet-no" id="sheetno">DAY 1</span><span class="sheet-date" id="sheetdate"></span></div>
-    <div class="sheet-nav">
-      <button id="sprev" aria-label="前一天">‹</button>
-      <button id="snext" aria-label="後一天">›</button>
-    </div>
-  </header>
-  <div class="sheet-body" id="sheetbody"></div>
-</div>
-
-<footer class="foot"><div class="wrap">輕井澤 2026.11.23–11.27 · 行前請以官方公告為準</div></footer>
-
 <script>
-(function(){
-  var navin = document.getElementById('navin');
-  var tabs  = [].slice.call(navin.querySelectorAll('.nav-i'));
-  var ind   = document.getElementById('navind');
-  var views = [].slice.call(document.querySelectorAll('.view'));
-  var main  = document.getElementById('main');
-  var mast  = document.querySelector('.mast');
-  var days  = [].slice.call(document.querySelectorAll('.daystore .day'));
-  var idx = 0, busy = false;
-  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+(function () {
+  'use strict';
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var days = $$('.day'), cards = $$('.dcard'), tabs = $$('.tab');
+  var dayv = $('#dayv'), dvBody = $('#dv-body'), sheet = $('#sheet'), shBody = $('#sh-body'), shCard = $('#sh-card');
+  var wide = window.matchMedia('(min-width: 900px)');     /* 電腦版：三欄並排，不用蓋版和滑出 */
+  var cur = 1, tab = 'plan', dayOpen = false, shOpen = false, selIt = null, lastFocus = null, skipPop = 0;
 
-  /* ---------- 區塊切換 ---------- */
-  function follow(box, el){
-    if (!box || !el) return;
-    var l = el.offsetLeft, r = l + el.offsetWidth, pad = 18;
-    if (l < box.scrollLeft + pad) box.scrollTo({left: Math.max(0, l - pad), behavior: reduce ? 'auto' : 'smooth'});
-    else if (r > box.scrollLeft + box.clientWidth - pad) box.scrollTo({left: r - box.clientWidth + pad, behavior: reduce ? 'auto' : 'smooth'});
+  /* 現在（日本時間）。網址加 ?now=2026-11-25T14:00 可以預覽旅途中的樣子 */
+  var sim = (new URLSearchParams(location.search).get('now') || '').match(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/);
+  function nowKey() {
+    if (sim) return sim[0];
+    var p = {};
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+      .formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+    return p.year + '-' + p.month + '-' + p.day + 'T' + p.hour + ':' + p.minute;
+  }
+  function shift(date, n) { var d = new Date(date + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  function itemKey(it) { return shift(it.closest('.day').getAttribute('data-date'), Number(it.getAttribute('data-o') || 0)) + 'T' + it.getAttribute('data-t'); }
+  function back() { skipPop++; try { history.back(); } catch (e) { skipPop--; } }
+  function lock() { document.documentElement.style.overflow = (!wide.matches && (dayOpen || shOpen)) ? 'hidden' : ''; }
+
+  /* ---------- 分頁 ---------- */
+  function showTab(name) {
+    tab = name;
+    tabs.forEach(function (t) { var on = t.getAttribute('data-tab') === name; t.classList.toggle('on', on); t.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    $$('.view').forEach(function (v) { v.classList.toggle('on', v.id === 'v-' + name); });
+    window.scrollTo(0, Math.min(window.scrollY, $('.mast').offsetHeight));
+    try { history.replaceState(history.state, '', location.pathname + location.search + '#' + name); } catch (e) {}
   }
 
-  function placeInd(){
-    var t = tabs[idx];
-    ind.style.width = t.offsetWidth + 'px';
-    ind.style.transform = 'translateX(' + t.offsetLeft + 'px)';
+  /* ---------- 一天 ---------- */
+  function showDay(n) {
+    var prev = cur;
+    cur = Math.min(Math.max(n, 1), days.length);
+    dayv.classList.toggle('back', cur < prev);
+    days.forEach(function (d) { d.classList.toggle('on', Number(d.getAttribute('data-day')) === cur); });
+    cards.forEach(function (c) { c.classList.toggle('on', Number(c.getAttribute('data-day')) === cur); });
+    var d = days[cur - 1], stay = d.getAttribute('data-stay');
+    $('#dv-no').textContent = d.getAttribute('data-label');
+    $('#dv-stay').textContent = stay ? '宿 ' + stay : '';
+    $('#prev').disabled = cur === 1; $('#next').disabled = cur === days.length;
+    dvBody.scrollTop = 0;
+    if (wide.matches) autoSelect();
+  }
+  function openDay(n, instant) {            /* 手機：全頁展開 */
+    showDay(n);
+    if (wide.matches) return;
+    if (instant) dayv.classList.add('instant');
+    dayv.classList.add('open');
+    if (instant) { dayv.offsetHeight; dayv.classList.remove('instant'); }
+    if (!dayOpen) { dayOpen = true; try { history.pushState({ v: 'day' }, ''); } catch (e) {} }
+    lock();
+    $('.dv-x').focus({ preventScroll: true });
+  }
+  function closeDay(fromBack) {
+    if (!dayOpen) return;
+    dayOpen = false; dayv.classList.remove('open'); lock();
+    if (!fromBack) back();
   }
 
-  function show(i, then){
-    i = Math.max(0, Math.min(views.length - 1, i));
-    if (busy) return;
-    tabs.forEach(function(t, k){
-      t.classList.toggle('on', k === i);
-      t.setAttribute('aria-selected', k === i ? 'true' : 'false');
-    });
-    if (i === idx){ if (then) then(); return; }
-
-    busy = true;
-    var cur = views[idx], nxt = views[i];
-    idx = i;
-    placeInd();
-    follow(navin, tabs[i]);
-    cur.classList.add('out');
-
-    setTimeout(function(){
-      cur.classList.remove('on', 'out');
-      nxt.classList.add('pre', 'on');
-      var top = mast.offsetHeight - (parseFloat(getComputedStyle(navin.parentNode).top) || 0);   /* .nav is sticky: its offsetTop tracks the scroll；主畫面模式下停在狀態列下方 */
-      if (window.pageYOffset > top) window.scrollTo(0, top);
-      requestAnimationFrame(function(){
-        requestAnimationFrame(function(){
-          nxt.classList.remove('pre');
-          busy = false;
-          if (then) then();
-        });
-      });
-    }, reduce ? 0 : 160);
+  /* ---------- 第二層 ---------- */
+  function fillSheet(li) {
+    var tpl = li.querySelector('template.dt'); if (!tpl) return false;
+    var k = li.querySelector('.k'), go = li.querySelector('.go');
+    $('#sh-t').textContent = li.querySelector('.t').textContent;
+    $('#sh-k').textContent = k.textContent; $('#sh-k').className = k.className;
+    $('#sh-title').textContent = li.querySelector('.h').textContent;
+    shBody.innerHTML = ''; shBody.appendChild(tpl.content.cloneNode(true)); shBody.scrollTop = 0;
+    $('#sh-foot').hidden = !go;
+    if (go) { $('#sh-nav').href = go.href; $('#sh-nav').setAttribute('aria-label', go.getAttribute('aria-label')); }
+    return true;
   }
-
-  tabs.forEach(function(t, i){ t.addEventListener('click', function(){ show(i); }); });
-
-  /* ---------- 滿版單日 ---------- */
-  var sheet = document.getElementById('sheet');
-  var sbody = document.getElementById('sheetbody');
-  var sno   = document.getElementById('sheetno');
-  var sdate = document.getElementById('sheetdate');
-  var sprev = document.getElementById('sprev');
-  var snext = document.getElementById('snext');
-  var sx    = document.getElementById('sheetx');
-  var open  = -1, pushed = false, lastFocus = null;
-
-  function fill(d){
-    var src = days[d];
-    sbody.innerHTML = '';
-    var box = document.createElement('div');
-    box.className = 'sheet-in';
-    box.appendChild(src.cloneNode(true));
-    sbody.appendChild(box);
-    sbody.scrollTop = 0;
-    sheet.style.setProperty('--a', src.style.getPropertyValue('--a') || 'var(--indigo)');
-    sno.textContent = src.querySelector('.dno').textContent;
-    sdate.textContent = src.querySelector('.ddate').textContent;
-    sprev.disabled = (d === 0);
-    snext.disabled = (d === days.length - 1);
-    open = d;
+  function selectItem(li) {                 /* 電腦：顯示在右欄 */
+    if (!fillSheet(li)) return;
+    if (selIt) selIt.classList.remove('sel');
+    selIt = li; li.classList.add('sel'); sheet.hidden = false;
+    shCard.classList.remove('swap'); shCard.offsetHeight; shCard.classList.add('swap');
   }
-
-  function openDay(d){
-    if (!days[d]) return;
-    if (open >= 0){                       /* 已開啟：換天，輕微淡出淡入 */
-      if (d === open) return;
-      if (reduce){ fill(d); return; }
-      sbody.classList.add('fade');
-      setTimeout(function(){ fill(d); sbody.classList.remove('fade'); }, 150);
-      return;
-    }
+  function autoSelect() {
+    var d = days[cur - 1], li = d.querySelector('.it.next');
+    if (!li || !li.querySelector('template.dt')) { var r = d.querySelector('button.row'); li = r ? r.closest('.it') : null; }
+    if (li) selectItem(li);
+  }
+  function openSheet(li) {                  /* 手機：從下方滑出 */
+    if (!fillSheet(li)) return;
     lastFocus = document.activeElement;
-    fill(d);
-    sheet.hidden = false;
-    document.body.classList.add('locked');
-    requestAnimationFrame(function(){
-      requestAnimationFrame(function(){ sheet.classList.add('open'); });
-    });
-    sx.focus({preventScroll: true});
-    try { if (!pushed){ history.pushState({sheet: 1}, ''); pushed = true; } } catch (e) {}
+    shCard.classList.remove('swap');
+    sheet.hidden = false; sheet.offsetHeight; sheet.classList.add('on');
+    $('#sh-x').focus({ preventScroll: true });
+    if (!shOpen) { shOpen = true; try { history.pushState({ v: 'sheet' }, ''); } catch (e) {} }
+    lock();
+  }
+  function closeSheet(fromBack) {
+    if (!shOpen) return;
+    shOpen = false; sheet.classList.remove('on'); lock();
+    setTimeout(function () { if (!shOpen && !wide.matches) sheet.hidden = true; }, 380);
+    if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+    if (!fromBack) back();
   }
 
-  function closeDay(fromPop){
-    if (open < 0) return;
-    open = -1;
-    sheet.classList.remove('open');
-    document.body.classList.remove('locked');
-    setTimeout(function(){
-      if (open < 0){ sheet.hidden = true; sbody.innerHTML = ''; }
-    }, reduce ? 0 : 280);
-    if (fromPop) pushed = false;
-    else { try { if (pushed){ pushed = false; history.back(); } } catch (e) {} }
-    if (lastFocus && lastFocus.focus) lastFocus.focus({preventScroll: true});
-  }
-
-  [].slice.call(document.querySelectorAll('.dcard[data-open]')).forEach(function(b){
-    b.addEventListener('click', function(){ openDay(parseInt(b.getAttribute('data-open'), 10) || 0); });
-  });
-  sx.addEventListener('click', function(){ closeDay(false); });
-  sprev.addEventListener('click', function(){ if (open > 0) openDay(open - 1); });
-  snext.addEventListener('click', function(){ if (open >= 0 && open < days.length - 1) openDay(open + 1); });
-  window.addEventListener('popstate', function(){ if (open >= 0) closeDay(true); });
-
-  /* 總覽卡片：切到逐日行程並直接展開那天 */
-  [].slice.call(document.querySelectorAll('.card[data-day]')).forEach(function(b){
-    b.addEventListener('click', function(){
-      var d = parseInt(b.getAttribute('data-day'), 10) || 0;
-      show(1, function(){ openDay(d); });
-    });
-  });
-
-  /* ---------- 鍵盤 ---------- */
-  document.addEventListener('keydown', function(e){
-    if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
-    if (open >= 0){
-      if (e.key === 'Escape') closeDay(false);
-      else if (e.key === 'ArrowRight'){ if (open < days.length - 1) openDay(open + 1); }
-      else if (e.key === 'ArrowLeft'){ if (open > 0) openDay(open - 1); }
-      return;
+  /* ---------- 依現在時間：把過去的項目變淡、標出下一項。出發前顯示倒數，旅程結束後什麼都不標 ---------- */
+  function paintNow() {
+    var now = nowKey(), today = now.slice(0, 10), status = $('#status');
+    var all = $$('.it'), firstKey = itemKey(all[0]), lastDate = days[days.length - 1].getAttribute('data-date');
+    all.forEach(function (it) { it.classList.remove('past', 'next'); });
+    cards.forEach(function (c) { c.classList.remove('today'); });
+    status.hidden = true;
+    if (today > lastDate) return null;
+    if (today < firstKey.slice(0, 10)) {
+      var left = Math.round((Date.parse(firstKey.slice(0, 10) + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 864e5);
+      status.innerHTML = '還有 <b>' + left + ' 天</b>出發'; status.hidden = false; return null;
     }
-    if (e.key === 'ArrowRight') show(idx + 1);
-    else if (e.key === 'ArrowLeft') show(idx - 1);
-  });
+    var idx = -1;
+    for (var i = 0; i < all.length; i++) { if (itemKey(all[i]) <= now) idx = i; else break; }
+    var curIt = idx >= 0 ? all[idx] : null, nextIt = all[idx + 1] || null, dayEl = null;
+    days.forEach(function (d) { if (d.getAttribute('data-date') === today) dayEl = d; });
+    if (!dayEl) dayEl = (nextIt || curIt).closest('.day');
+    var n = Number(dayEl.getAttribute('data-day'));
+    /* 最近開始的那一項可能還在進行，不變淡；比它更早的才變淡 */
+    if (curIt) $$('.it', dayEl).forEach(function (it) { if (itemKey(it) < itemKey(curIt)) it.classList.add('past'); });
+    cards[n - 1].classList.add('today');
+    var target = (nextIt && nextIt.closest('.day') === dayEl) ? nextIt : null;
+    if (target) target.classList.add('next');
+    return { day: n, target: target };
+  }
+  function scrollToNext(target) {
+    if (!target) return;
+    setTimeout(function () {
+      if (wide.matches) { var y = target.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.4; if (y > 0) window.scrollTo({ top: y, behavior: 'smooth' }); }
+      else { var top = target.offsetTop - 130; if (top > 0) dvBody.scrollTo({ top: top, behavior: 'smooth' }); }
+    }, 80);
+  }
 
-  placeInd();
-  window.addEventListener('resize', placeInd);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeInd);
-  setTimeout(function(){ main.classList.remove('boot'); }, 700);
+  /* ---------- 操作 ---------- */
+  document.addEventListener('click', function (e) {
+    var t = e.target; if (!t.closest) return;
+    var c = t.closest('.dcard');
+    if (c) { var n = Number(c.getAttribute('data-day')); if (wide.matches) showDay(n); else openDay(n); return; }
+    var row = t.closest('button.row');
+    if (row) { if (wide.matches) selectItem(row.closest('.it')); else openSheet(row.closest('.it')); return; }
+    if (t.closest('[data-close]')) { closeSheet(false); return; }
+    if (t.closest('[data-day-close]')) closeDay(false);
+  });
+  tabs.forEach(function (t) { t.addEventListener('click', function () { showTab(t.getAttribute('data-tab')); }); });
+  $('#prev').addEventListener('click', function () { showDay(cur - 1); });
+  $('#next').addEventListener('click', function () { showDay(cur + 1); });
+  /* 返回鍵：先關第二層，再關那一天 */
+  window.addEventListener('popstate', function () {
+    if (skipPop) { skipPop--; return; }
+    if (shOpen) closeSheet(true); else if (dayOpen) closeDay(true);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (shOpen) closeSheet(false); else if (dayOpen) closeDay(false);
+  });
+  /* 第二層：抓著往下滑就關掉 */
+  var y0 = null;
+  shCard.addEventListener('touchstart', function (e) { y0 = shBody.scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
+  shCard.addEventListener('touchend', function (e) { if (y0 !== null && e.changedTouches[0].clientY - y0 > 70) closeSheet(false); y0 = null; }, { passive: true });
+
+  /* 視窗在手機版和電腦版之間切換時，把另一種版面的狀態收乾淨 */
+  function applyMode() {
+    dayOpen = false; shOpen = false; dayv.classList.remove('open'); sheet.classList.remove('on');
+    if (selIt) { selIt.classList.remove('sel'); selIt = null; }
+    sheet.hidden = !wide.matches; lock();
+    if (wide.matches) showDay(cur);
+  }
+  if (wide.addEventListener) wide.addEventListener('change', applyMode); else wide.addListener(applyMode);
+
+  /* ---------- 開啟 ---------- */
+  var m = location.hash.match(/^#(plan|book|list)$/);
+  var st = paintNow();
+  sheet.hidden = !wide.matches;
+  if (wide.matches) { showDay(st ? st.day : 1); if (st) scrollToNext(st.target); }
+  else if (st) { openDay(st.day, true); scrollToNext(st.target); }      /* 旅途中：直接打開當天 */
+  else showDay(1);
+  if (m && m[1] !== 'plan' && !(st && !wide.matches)) showTab(m[1]);
+  requestAnimationFrame(function () { requestAnimationFrame(function () { document.body.classList.add('ready'); }); });
+  setInterval(paintNow, 60000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) paintNow(); });
 })();
 </script>
 <script src="../kit/trip-kit.js" defer></script>
