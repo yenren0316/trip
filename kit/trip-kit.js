@@ -406,6 +406,9 @@
     var page = location.href.split('#')[0];
     var urls = [page, SCRIPT.src];
     each('link[rel="manifest"],link[rel="apple-touch-icon"],link[rel="icon"]', function (l) { urls.push(l.href); });
+    /* 頁面拆出去的樣式和程式（例如 guitar/lib/）也要存，不然第一次開完就離線會缺檔 */
+    each('link[rel="stylesheet"]', function (l) { urls.push(l.href); });
+    each('script[src]', function (x) { urls.push(x.src); });
     if (window.performance && performance.getEntriesByType) {
       performance.getEntriesByType('resource').forEach(function (r) {
         if (/^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(r.name)) urls.push(r.name);
