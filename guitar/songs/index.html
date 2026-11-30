@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex,nofollow">
+<title>演奏曲 ｜ 指彈筆記</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#12100D">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="指彈筆記">
+<link rel="stylesheet" href="../lib/notebook.css">
+<style>
+  /* 演奏曲：使用者自己打的六線譜。
+     譜的內容只存在這支手機（localStorage 的 guitar:songs），這個檔案和 repo 裡都不放任何曲子的譜。 */
+  body{padding-bottom:calc(var(--pad-h,150px) + env(safe-area-inset-bottom) + 24px)}
+  body.is-list{padding-bottom:40px}
+  .view[hidden]{display:none}
+  .view{animation:rise .3s cubic-bezier(.22,.61,.36,1) both}
+  .btn{min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line-strong);background:transparent;font-size:14px;font-weight:700;white-space:nowrap}
+  .btn.solid{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+  .btn.warn{color:var(--root);border-color:var(--root)}
+  .btn[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+  .rowb{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .empty{color:var(--ink-3);font-size:14px;margin-top:10px}
+  .io{margin-top:14px;font-size:13px;color:var(--ink-2)}
+  .io textarea{width:100%;min-height:90px;margin-top:10px;border-radius:12px;border:1px solid var(--line-strong);background:var(--paper);color:var(--ink);font:12px/1.5 ui-monospace,Menlo,monospace;padding:10px}
+  .msg{font-size:12.5px;color:var(--ok);margin-left:4px}
+
+  /* 一首曲子 */
+  .shead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-top:6px}
+  .shead h2{font-size:25px;font-weight:800;line-height:1.25}
+  .shead input{width:100%;font:inherit;font-size:22px;font-weight:800;color:var(--ink);background:var(--card);border:1px solid var(--line-strong);border-radius:12px;padding:6px 10px}
+  .bars{display:flex;flex-wrap:wrap;gap:16px 0;margin-top:16px}
+  .bar-b{flex:0 0 100%;min-width:0;position:relative;padding-top:20px}
+  .bar-b .no{position:absolute;left:0;top:0;font-size:11px;font-weight:800;color:var(--ink-3);font-variant-numeric:tabular-nums}
+  .bar-b .tag{position:absolute;left:26px;top:-1px;font-size:12px;font-weight:800;color:var(--root)}
+  .bar-b.sel .no{color:var(--root)}
+  .tg{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));border-left:2px solid var(--ink-3);border-right:1px solid var(--line-strong);
+    background:linear-gradient(var(--line-strong),var(--line-strong)) 0 50%/100% 1px no-repeat}
+  .tg{background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--rh)/2 - .5px),var(--line-strong) calc(var(--rh)/2 - .5px),var(--line-strong) calc(var(--rh)/2 + .5px),transparent calc(var(--rh)/2 + .5px),transparent var(--rh))}
+  .bars{--rh:26px}
+  .col{display:grid;grid-template-rows:repeat(6,var(--rh));min-width:0;border-radius:6px;transition:background-color .1s ease}
+  .col.beat{box-shadow:inset 1px 0 0 var(--line-soft)}
+  .col.now{background:rgba(224,86,58,.3)}
+  .cell{display:grid;place-items:center;min-width:0;padding:0;border:0;background:transparent;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1;color:var(--ink)}
+  .cell span{background:var(--paper);padding:1px 2px;border-radius:3px;white-space:nowrap}
+  .cell i{font-style:normal;font-size:10px;color:var(--root);margin-left:1px}
+  .n16 .cell{font-size:12.5px;letter-spacing:-.04em}
+  .n16 .cell span{padding:1px 0}
+  body.editing .cell.cur{outline:2px solid var(--root);outline-offset:-2px;border-radius:6px;background:rgba(224,86,58,.16)}
+  .cnt{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));font-size:10px;font-weight:700;color:var(--ink-3);text-align:center;margin-top:3px}
+
+  /* 底部：看譜時是播放列，編輯時是數字鍵 */
+  .pad{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(28,25,21,.97);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+    border-top:1px solid #3B332A;padding:10px var(--gut) calc(10px + env(safe-area-inset-bottom))}
+  .pad-in{max-width:560px;margin:0 auto}
+  .pad .ctl{margin-top:0}
+  .keys{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+  .key{height:44px;border-radius:10px;border:1px solid #4A4036;background:#26221C;color:var(--ink);font-size:18px;font-weight:800}
+  .key:active{background:#3A332A}
+  .key.fn{font-size:13px;color:var(--ink-2)}
+  .key.go{background:var(--root);border-color:var(--root);color:#fff}
+  .tools{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+  .tools .chip{flex:none;min-height:32px;font-size:12.5px}
+  .edit-only,.play-only{display:none}
+  body.editing .edit-only{display:block}
+  body:not(.editing) .play-only{display:flex}
+  .play-only{align-items:center;gap:10px}
+  .play-only .bpm{margin-left:auto}
+  @media (prefers-reduced-motion:reduce){ .view{animation:fade .3s ease both} }
+  @media (min-width:900px){
+    .bar-b{flex-basis:50%;padding-right:18px}
+    .bars{--rh:28px}
+    .pad{position:sticky;bottom:16px;border:1px solid var(--line);border-radius:var(--r);margin-top:22px}
+    body{padding-bottom:40px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="top-l"><a class="back" id="back" href="../">‹ 筆記本</a><h1>演奏曲</h1></div>
+    <div class="prog" id="saved"></div>
+  </header>
+
+  <!-- 曲目列表 -->
+  <section class="view" id="v-list" hidden>
+    <div class="rowb" style="margin-top:8px"><button class="btn solid" id="new" type="button">＋ 新增一首</button></div>
+    <div class="blocks" id="list"></div>
+    <p class="empty" id="none" hidden>還沒有曲子。按「新增一首」，把你手上的譜一個音一個音點進來。</p>
+    <div class="card io">
+      譜只存在這支手機的這個瀏覽器，不會上傳。換手機或清除瀏覽資料前，先複製備份存到備忘錄。
+      <div class="rowb" style="margin-top:10px">
+        <button class="btn" id="exp" type="button">複製全部備份</button>
+        <button class="btn" id="imp-open" type="button">從備份還原</button><span class="msg" id="io-msg"></span>
+      </div>
+      <div id="imp-box" hidden>
+        <textarea id="imp-text" placeholder="把備份文字貼在這裡"></textarea>
+        <div class="rowb" style="margin-top:8px"><button class="btn solid" id="imp" type="button">還原（同名的曲子會被備份蓋掉）</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 一首曲子 -->
+  <section class="view" id="v-song" hidden>
+    <div class="shead">
+      <div style="flex:1;min-width:0" id="title-box"></div>
+      <button class="btn" id="mode" type="button" aria-pressed="false">編輯</button>
+    </div>
+    <div class="bars" id="bars"></div>
+
+    <div class="pad" id="pad">
+      <div class="pad-in">
+        <div class="play-only bar-in" style="display:none"></div>
+        <div class="play-only">
+          <button class="play" id="play" type="button" aria-pressed="false" aria-label="播放"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></button>
+          <button class="tick" id="tick" type="button" aria-pressed="true" aria-label="拍點聲"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 2.5h5l2 11h-9z"/><path d="M8 10.5l3.5-6"/></svg></button>
+          <button class="chip" id="loop" type="button" aria-pressed="false">只播這小節</button>
+          <div class="bpm"><button type="button" id="dn" aria-label="慢一點">−</button><output id="bpm">80</output><button type="button" id="up" aria-label="快一點">+</button></div>
+        </div>
+        <div class="edit-only">
+          <div class="tools" id="tools">
+            <button class="chip" type="button" data-t="add">＋ 小節</button>
+            <button class="chip" type="button" data-t="dup">複製這小節</button>
+            <button class="chip" type="button" data-t="res">8 / 16 格</button>
+            <button class="chip" type="button" data-t="tag">段落名</button>
+            <button class="chip" type="button" data-t="clr">清空這小節</button>
+            <button class="chip" type="button" data-t="del">刪除這小節</button>
+            <button class="chip" type="button" data-t="rm">刪除整首</button>
+          </div>
+          <div class="keys" id="keys">
+            <button class="key" type="button" data-k="1">1</button><button class="key" type="button" data-k="2">2</button><button class="key" type="button" data-k="3">3</button>
+            <button class="key" type="button" data-k="4">4</button><button class="key" type="button" data-k="5">5</button><button class="key fn" type="button" data-k="bk">清除</button>
+            <button class="key" type="button" data-k="6">6</button><button class="key" type="button" data-k="7">7</button><button class="key" type="button" data-k="8">8</button>
+            <button class="key" type="button" data-k="9">9</button><button class="key" type="button" data-k="0">0</button><button class="key fn" type="button" data-k="x">x 悶</button>
+            <button class="key fn" type="button" data-k="h">h 搥</button><button class="key fn" type="button" data-k="p">p 勾</button><button class="key fn" type="button" data-k="/">/ 滑</button>
+            <button class="key fn" type="button" data-k="~">⌒ 連</button><button class="key fn" type="button" data-k="left">←</button><button class="key go" type="button" data-k="right">→</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="../lib/engine.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* 資料：{ v:1, songs:{ id:{ id, title, bpm, at, bars:[ { n:8|16, tag:'', c:{ '格,弦':'7p' } } ] } } }
+     一小節固定 4 拍，n 是這小節切成幾格（8 = 八分音符，16 = 十六分音符）。弦 0 是第 1 弦。
+     每一格的內容是「格數」加上最多一個記號（h 搥弦、p 勾弦、/ 滑音、~ 連音），或單獨一個 x（悶音）。 */
+  var KEY = 'guitar:songs';
+  var db = { v: 1, songs: {} };
+  try { var raw = JSON.parse(localStorage.getItem(KEY) || 'null'); if (raw && raw.songs) db = raw; } catch (e) {}
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(db)); $('saved').textContent = '已存在這支手機'; }
+    catch (e) { $('saved').textContent = '存不進去，請先複製備份'; }
+  }
+  function newBar(n) { return { n: n || 8, tag: '', c: {} }; }
+
+  var song = null, sel = { b: 0, col: 0, s: 0 }, editing = false;
+
+  /* ---------- 列表 ---------- */
+  function showList() {
+    stop(); song = null; setEditing(false);
+    document.body.classList.add('is-list');
+    $('v-song').hidden = true; $('v-list').hidden = false; $('back').href = '../'; $('back').textContent = '‹ 筆記本';
+    var ids = Object.keys(db.songs).sort(function (a, b) { return (db.songs[b].at || 0) - (db.songs[a].at || 0); });
+    $('list').innerHTML = ids.map(function (id) {
+      var s = db.songs[id];
+      return '<a class="card blk" href="?s=' + encodeURIComponent(id) + '"><h2>' + esc(s.title || '未命名') + '</h2><p>' + s.bars.length + ' 小節 · 速度 ' + s.bpm + '</p></a>';
+    }).join('');
+    $('none').hidden = ids.length > 0;
+    $('saved').textContent = '';
+  }
+  $('new').addEventListener('click', function () {
+    var id = 's' + Date.now().toString(36);
+    db.songs[id] = { id: id, title: '', bpm: 80, at: Date.now(), bars: [newBar(8), newBar(8), newBar(8), newBar(8)] };
+    save(); history.pushState(null, '', '?s=' + id); route(true);
+  });
+  $('exp').addEventListener('click', function () {
+    var text = JSON.stringify(db);
+    var done = function (ok) { $('io-msg').textContent = ok ? '已複製' : '複製失敗'; setTimeout(function () { $('io-msg').textContent = ''; }, 2500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+    else { $('imp-box').hidden = false; $('imp-text').value = text; $('imp-text').select(); done(false); }
+  });
+  $('imp-open').addEventListener('click', function () { $('imp-box').hidden = !$('imp-box').hidden; });
+  $('imp').addEventListener('click', function () {
+    try {
+      var d = JSON.parse($('imp-text').value);
+      if (!d || !d.songs) throw 0;
+      Object.keys(d.songs).forEach(function (id) { var s = d.songs[id]; if (s && Array.isArray(s.bars)) db.songs[id] = s; });
+      save(); $('imp-text').value = ''; $('imp-box').hidden = true; showList(); $('io-msg').textContent = '已還原';
+    } catch (e) { $('io-msg').textContent = '這段文字不是備份'; }
+  });
+
+  /* ---------- 一首曲子 ---------- */
+  function showSong(id, startEditing) {
+    song = db.songs[id];
+    document.body.classList.remove('is-list');
+    $('v-list').hidden = true; $('v-song').hidden = false; $('back').href = './'; $('back').textContent = '‹ 演奏曲';
+    sel = { b: 0, col: 0, s: 0 };
+    setEditing(!!startEditing); setBpm(song.bpm); paint();
+  }
+  function setEditing(on) {
+    editing = on; stop();
+    document.body.classList.toggle('editing', on);
+    $('mode').textContent = on ? '完成' : '編輯'; $('mode').setAttribute('aria-pressed', on ? 'true' : 'false');
+    if (song) paintTitle();
+    requestAnimationFrame(function () { document.body.style.setProperty('--pad-h', $('pad').offsetHeight + 'px'); });
+  }
+  function paintTitle() {
+    $('title-box').innerHTML = editing
+      ? '<input id="title" type="text" placeholder="曲名" value="' + esc(song.title) + '" autocomplete="off">'
+      : '<h2>' + esc(song.title || '未命名') + '</h2>';
+    if (editing) $('title').addEventListener('input', function () { song.title = this.value; song.at = Date.now(); save(); });
+  }
+  $('mode').addEventListener('click', function () { setEditing(!editing); paint(); });
+
+  var COUNT8 = ['1', '&', '2', '&', '3', '&', '4', '&'], COUNT16 = ['1', '', '&', '', '2', '', '&', '', '3', '', '&', '', '4', '', '&', ''];
+  function cellHtml(v) {
+    if (!v) return '';
+    var m = /^(\d+|x)([hp\/~]?)$/.exec(v); if (!m) return '<span>' + esc(v) + '</span>';
+    return '<span>' + m[1] + (m[2] ? '<i>' + (m[2] === '~' ? '⌒' : m[2]) + '</i>' : '') + '</span>';
+  }
+  function paint() {
+    var h = '';
+    song.bars.forEach(function (bar, b) {
+      var cnt = bar.n === 16 ? COUNT16 : COUNT8;
+      h += '<div class="bar-b' + (bar.n === 16 ? ' n16' : '') + (b === sel.b ? ' sel' : '') + '" data-b="' + b + '"><span class="no">' + (b + 1) + '</span>' +
+        (bar.tag ? '<span class="tag">' + esc(bar.tag) + '</span>' : '') + '<div class="tg" style="--n:' + bar.n + '">';
+      for (var c = 0; c < bar.n; c++) {
+        h += '<div class="col' + (c % (bar.n / 4) === 0 && c ? ' beat' : '') + '" data-c="' + c + '">';
+        for (var s = 0; s < 6; s++) h += '<button class="cell' + (b === sel.b && c === sel.col && s === sel.s ? ' cur' : '') + '" type="button" data-s="' + s + '" aria-label="第 ' + (b + 1) + ' 小節第 ' + (c + 1) + ' 格第 ' + (s + 1) + ' 弦">' + cellHtml(bar.c[c + ',' + s]) + '</button>';
+        h += '</div>';
+      }
+      h += '</div><div class="cnt" style="--n:' + bar.n + '">' + cnt.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div></div>';
+    });
+    $('bars').innerHTML = h;
+  }
+  function colEl(b, c) { return $('bars').querySelector('.bar-b[data-b="' + b + '"] .col[data-c="' + c + '"]'); }
+  function select(b, c, s, scroll) {
+    sel = { b: b, col: c, s: s };
+    Array.prototype.forEach.call($('bars').querySelectorAll('.cur,.sel'), function (e) { e.classList.remove('cur'); e.classList.remove('sel'); });
+    var col = colEl(b, c); if (!col) return;
+    col.parentNode.parentNode.classList.add('sel');
+    col.children[s].classList.add('cur');
+    if (scroll) col.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  function notesAt(b, c) {
+    var bar = song.bars[b], out = [];
+    for (var s = 0; s < 6; s++) { var v = bar.c[c + ',' + s]; if (v) { var m = /^(\d+|x)([hp\/~]?)$/.exec(v); if (m) out.push({ s: s, mute: m[1] === 'x', f: m[1] === 'x' ? 0 : Number(m[1]), tie: m[2] === '~' }); } }
+    return out;
+  }
+  function sound(b, c) {
+    notesAt(b, c).forEach(function (n, j) {
+      if (n.tie) return;
+      if (n.mute) Guitar.sound.thud(Guitar.midi(n.s, 0), j * 0.012); else Guitar.sound.pluck(Guitar.midi(n.s, n.f), j * 0.012, 0.8);
+    });
+  }
+  $('bars').addEventListener('click', function (e) {
+    var cell = e.target.closest('.cell'); if (!cell) return;
+    var c = Number(cell.parentNode.dataset.c), b = Number(cell.closest('.bar-b').dataset.b);
+    select(b, c, Number(cell.dataset.s));
+    if (!editing) sound(b, c);
+  });
+
+  /* ---------- 輸入 ---------- */
+  function setCell(v) {
+    var bar = song.bars[sel.b], k = sel.col + ',' + sel.s;
+    if (v) bar.c[k] = v; else delete bar.c[k];
+    song.at = Date.now(); save();
+    var col = colEl(sel.b, sel.col); if (col) col.children[sel.s].innerHTML = cellHtml(v);
+  }
+  function move(d) {
+    var b = sel.b, c = sel.col + d;
+    if (c >= song.bars[b].n) { if (b + 1 >= song.bars.length) { song.bars.push(newBar(song.bars[b].n)); save(); paint(); } b++; c = 0; }
+    else if (c < 0) { if (b === 0) return; b--; c = song.bars[b].n - 1; }
+    select(b, c, sel.s, true);
+  }
+  function press(k) {
+    var cur = song.bars[sel.b].c[sel.col + ',' + sel.s] || '', m = /^(\d+|x)([hp\/~]?)$/.exec(cur);
+    if (/^\d$/.test(k)) {
+      /* 剛打過一位數再打一位，就是兩位數的格數（最高 24 格） */
+      var two = m && /^\d$/.test(m[1]) && !m[2] && Number(m[1] + k) <= 24 && m[1] !== '0' ? m[1] + k : k;
+      setCell(two); if (two.length === 1) Guitar.sound.pluck(Guitar.midi(sel.s, Number(two)), 0, 0.7);
+    }
+    else if (k === 'x') setCell('x');
+    else if (k === 'bk') setCell('');
+    else if ('hp/~'.indexOf(k) >= 0) { if (m && m[1] !== 'x') setCell(m[1] + (m[2] === k ? '' : k)); }
+    else if (k === 'left') move(-1);
+    else if (k === 'right') move(1);
+    else if (k === 'up') select(sel.b, sel.col, Math.max(0, sel.s - 1));
+    else if (k === 'down') select(sel.b, sel.col, Math.min(5, sel.s + 1));
+  }
+  $('keys').addEventListener('click', function (e) { var b = e.target.closest('.key'); if (b) press(b.dataset.k); });
+  document.addEventListener('keydown', function (e) {
+    if (!editing || !song || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+    var map = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Backspace: 'bk', Delete: 'bk', ' ': 'right', Enter: 'right' };
+    var k = map[e.key] || (/^[0-9xhp\/~]$/.test(e.key) ? e.key : null);
+    if (k) { e.preventDefault(); press(k); }
+  });
+  $('tools').addEventListener('click', function (e) {
+    var t = e.target.closest('.chip'); if (!t) return;
+    var b = sel.b, bar = song.bars[b], k = t.dataset.t;
+    if (k === 'add') { song.bars.splice(b + 1, 0, newBar(bar.n)); sel = { b: b + 1, col: 0, s: sel.s }; }
+    else if (k === 'dup') { song.bars.splice(b + 1, 0, JSON.parse(JSON.stringify(bar))); song.bars[b + 1].tag = ''; sel = { b: b + 1, col: 0, s: sel.s }; }
+    else if (k === 'res') {
+      var c2 = {}, lost = false;
+      Object.keys(bar.c).forEach(function (key) {
+        var p = key.split(','), c = Number(p[0]);
+        if (bar.n === 8) c2[(c * 2) + ',' + p[1]] = bar.c[key]; else if (c % 2 === 0) c2[(c / 2) + ',' + p[1]] = bar.c[key]; else lost = true;
+      });
+      if (lost && !confirm('改回 8 格會丟掉這小節裡十六分音符位置上的音，確定嗎？')) return;
+      bar.n = bar.n === 8 ? 16 : 8; bar.c = c2; sel.col = 0;
+    }
+    else if (k === 'tag') { var v = prompt('這一段的名字（例如 前奏、主歌）。留空就不顯示。', bar.tag || ''); if (v === null) return; bar.tag = v.trim().slice(0, 12); }
+    else if (k === 'clr') { if (Object.keys(bar.c).length && !confirm('清空第 ' + (b + 1) + ' 小節？')) return; bar.c = {}; }
+    else if (k === 'del') {
+      if (song.bars.length === 1) return;
+      if (Object.keys(bar.c).length && !confirm('刪除第 ' + (b + 1) + ' 小節？')) return;
+      song.bars.splice(b, 1); sel = { b: Math.min(b, song.bars.length - 1), col: 0, s: sel.s };
+    }
+    else if (k === 'rm') {
+      if (!confirm('刪除整首「' + (song.title || '未命名') + '」？刪掉就救不回來。')) return;
+      delete db.songs[song.id]; save(); history.replaceState(null, '', './'); route(); return;
+    }
+    song.at = Date.now(); save(); paint();
+    var col = colEl(sel.b, sel.col); if (col) col.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+
+  /* ---------- 播放 ---------- */
+  var pl = { on: false, id: 0, b: 0, c: 0, at: 0, tick: true, loop: false };
+  function setBpm(v) { v = Math.max(30, Math.min(200, v)); $('bpm').textContent = v; if (song && song.bpm !== v) { song.bpm = v; save(); } }
+  function stop() {
+    if (!pl.on) return;
+    pl.on = false; clearTimeout(pl.id);
+    Array.prototype.forEach.call($('bars').querySelectorAll('.now'), function (e) { e.classList.remove('now'); });
+    $('play').setAttribute('aria-pressed', 'false'); $('play').querySelector('path').setAttribute('d', 'M7 4.5v15l13-7.5z');
+    if (lock) { lock.release(); lock = null; }
+  }
+  var lock = null;
+  function step() {
+    if (!pl.on) return;
+    var bar = song.bars[pl.b];
+    Array.prototype.forEach.call($('bars').querySelectorAll('.now'), function (e) { e.classList.remove('now'); });
+    var col = colEl(pl.b, pl.c);
+    if (col) { col.classList.add('now'); if (pl.c === 0) col.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    if (pl.tick && pl.c % (bar.n / 4) === 0) Guitar.sound.tick(0, pl.c === 0);
+    sound(pl.b, pl.c);
+    pl.at += 240000 / song.bpm / bar.n;
+    if (++pl.c >= bar.n) { pl.c = 0; if (!pl.loop) pl.b++; }
+    if (pl.b >= song.bars.length) { pl.id = setTimeout(stop, Math.max(0, pl.at - performance.now())); return; }
+    pl.id = setTimeout(step, Math.max(0, pl.at - performance.now()));
+  }
+  $('play').addEventListener('click', function () {
+    if (pl.on) { stop(); return; }
+    pl.on = true; pl.b = sel.b; pl.c = 0; pl.at = performance.now();
+    $('play').setAttribute('aria-pressed', 'true'); $('play').querySelector('path').setAttribute('d', 'M6.5 5h4v14h-4zM13.5 5h4v14h-4z');
+    if ('wakeLock' in navigator) navigator.wakeLock.request('screen').then(function (l) { if (pl.on) lock = l; else l.release(); }, function () {});
+    step();
+  });
+  $('dn').addEventListener('click', function () { setBpm(song.bpm - 4); });
+  $('up').addEventListener('click', function () { setBpm(song.bpm + 4); });
+  $('tick').addEventListener('click', function () { pl.tick = !pl.tick; this.setAttribute('aria-pressed', pl.tick ? 'true' : 'false'); });
+  $('loop').addEventListener('click', function () { pl.loop = !pl.loop; this.setAttribute('aria-pressed', pl.loop ? 'true' : 'false'); });
+
+  /* ---------- 進哪個畫面 ---------- */
+  function route(startEditing) {
+    var m = /[?&]s=([^&]+)/.exec(location.search), id = m && decodeURIComponent(m[1]);
+    if (id && db.songs[id]) showSong(id, startEditing); else showList();
+  }
+  window.addEventListener('popstate', function () { route(); });
+  window.addEventListener('storage', function (e) { if (e.key === KEY && !song) { try { db = JSON.parse(e.newValue) || db; } catch (x) {} showList(); } });
+  route();
+})();
+</script>
+<script src="../../kit/trip-kit.js" data-slug="guitar" defer></script>
+</body>
+</html>

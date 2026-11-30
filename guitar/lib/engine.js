@@ -17,6 +17,9 @@
  *   timers(容器, 取標籤的函式)              容器裡的 .tm 按鈕變成倒數計時
  *   chord(級數)                             { name, pcs }
  *
+ *   Guitar.sound.pluck(midi, 延遲秒數, 力度) / thud(midi, 延遲) / tick(延遲, 是否重拍)   不需要指板的頁面直接發聲
+ *   Guitar.midi(弦 0–5, 格)                 第 1 弦是 0
+ *
  * 樣式在 notebook.css。練習頁只放內容，不要把指板或聲音的程式複製過去。
  */
 (function () {
@@ -37,6 +40,80 @@
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function each(list, fn) { Array.prototype.forEach.call(list, fn); }
   function into(lo, hi, pc) { var m = lo - (lo % 12) + pc; while (m < lo) m += 12; while (m > hi) m -= 12; return m; }
+
+  /* ---------- 聲音（所有頁面共用一個 AudioContext） ---------- */
+  var ctx = null, master = null;
+  function newMaster() {
+    master = ctx.createGain(); master.gain.value = 0.9;
+    var comp = ctx.createDynamicsCompressor(); master.connect(comp); comp.connect(ctx.destination);
+  }
+  function audio() {
+    if (!ctx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC(); newMaster();
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  /* 撥弦：三角波加一點鋸齒波，低通濾波器往下掃 */
+  function pluck(m, delay, vel) {
+    if (!audio()) return;
+    var t = ctx.currentTime + (delay || 0), f = hz(m), peak = 0.26 * (vel || 0.75);
+    var o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), g2 = ctx.createGain(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+    o1.type = 'triangle'; o1.frequency.value = f;
+    o2.type = 'sawtooth'; o2.frequency.value = f; o2.detune.value = 3.5; g2.gain.value = 0.28;
+    lp.type = 'lowpass'; lp.Q.value = 1.2;
+    lp.frequency.setValueAtTime(Math.min(4200, f * 6.5), t);
+    lp.frequency.exponentialRampToValueAtTime(Math.max(380, f * 1.4), t + 0.65);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(peak, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(peak * 0.42, t + 0.18);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
+    o1.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(g); g.connect(master);
+    o1.start(t); o2.start(t); o1.stop(t + 1.55); o2.stop(t + 1.55);
+  }
+  function click(t, accent) {
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = accent ? 1320 : 880;
+    g.gain.setValueAtTime(accent ? 0.2 : 0.11, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.06);
+  }
+  /* 一小節的和弦：鋪底的長音加低音 */
+  function padBar(c, t, len) {
+    c.pad.forEach(function (m) {
+      [-5, 5].forEach(function (det) {
+        var o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+        o.type = 'sawtooth'; o.frequency.value = hz(m); o.detune.value = det;
+        lp.type = 'lowpass'; lp.frequency.value = 1100;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(0.05, t + 0.07);
+        g.gain.setValueAtTime(0.045, t + len - 0.12);
+        g.gain.linearRampToValueAtTime(0.0001, t + len + 0.06);
+        o.connect(lp); lp.connect(g); g.connect(master); o.start(t); o.stop(t + len + 0.1);
+      });
+    });
+    [0, len / 2].forEach(function (off, i) {
+      var o = ctx.createOscillator(), g = ctx.createGain(), tt = t + off;
+      o.type = 'triangle'; o.frequency.value = hz(c.bass);
+      g.gain.setValueAtTime(0.0001, tt);
+      g.gain.linearRampToValueAtTime(i ? 0.16 : 0.26, tt + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, tt + len / 2 - 0.02);
+      o.connect(g); g.connect(master); o.start(tt); o.stop(tt + len / 2);
+    });
+  }
+
+  /* 悶音：很短、很悶的一下 */
+  function thud(m, delay) {
+    if (!audio()) return;
+    var t = ctx.currentTime + (delay || 0), o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+    o.type = 'triangle'; o.frequency.value = hz(m);
+    lp.type = 'lowpass'; lp.frequency.value = 500;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.3, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    o.connect(lp); lp.connect(g); g.connect(master); o.start(t); o.stop(t + 0.1);
+  }
+  function tick(delay, accent) { if (audio()) click(ctx.currentTime + (delay || 0) + 0.005, accent); }
 
   function workbench(mount, opt) {
     opt = opt || {};
@@ -207,69 +284,6 @@
       saveUi(); paintBoard();
     });
     G.fb.addEventListener('click', function (e) { var g = e.target.closest('.n'); if (g) { pluck(midi(Number(g.dataset.s), Number(g.dataset.f)), 0, 0.8); flash(g.dataset.s + '-' + g.dataset.f, 260); } });
-
-    /* ---------- 聲音 ---------- */
-    var ctx = null, master = null;
-    function newMaster() {
-      master = ctx.createGain(); master.gain.value = 0.9;
-      var comp = ctx.createDynamicsCompressor(); master.connect(comp); comp.connect(ctx.destination);
-    }
-    function audio() {
-      if (!ctx) {
-        var AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return null;
-        ctx = new AC(); newMaster();
-      }
-      if (ctx.state === 'suspended') ctx.resume();
-      return ctx;
-    }
-    /* 撥弦：三角波加一點鋸齒波，低通濾波器往下掃 */
-    function pluck(m, delay, vel) {
-      if (!audio()) return;
-      var t = ctx.currentTime + (delay || 0), f = hz(m), peak = 0.26 * (vel || 0.75);
-      var o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), g2 = ctx.createGain(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
-      o1.type = 'triangle'; o1.frequency.value = f;
-      o2.type = 'sawtooth'; o2.frequency.value = f; o2.detune.value = 3.5; g2.gain.value = 0.28;
-      lp.type = 'lowpass'; lp.Q.value = 1.2;
-      lp.frequency.setValueAtTime(Math.min(4200, f * 6.5), t);
-      lp.frequency.exponentialRampToValueAtTime(Math.max(380, f * 1.4), t + 0.65);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(peak, t + 0.008);
-      g.gain.exponentialRampToValueAtTime(peak * 0.42, t + 0.18);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
-      o1.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(g); g.connect(master);
-      o1.start(t); o2.start(t); o1.stop(t + 1.55); o2.stop(t + 1.55);
-    }
-    function click(t, accent) {
-      var o = ctx.createOscillator(), g = ctx.createGain();
-      o.frequency.value = accent ? 1320 : 880;
-      g.gain.setValueAtTime(accent ? 0.2 : 0.11, t);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
-      o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.06);
-    }
-    /* 一小節的和弦：鋪底的長音加低音 */
-    function padBar(c, t, len) {
-      c.pad.forEach(function (m) {
-        [-5, 5].forEach(function (det) {
-          var o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
-          o.type = 'sawtooth'; o.frequency.value = hz(m); o.detune.value = det;
-          lp.type = 'lowpass'; lp.frequency.value = 1100;
-          g.gain.setValueAtTime(0.0001, t);
-          g.gain.linearRampToValueAtTime(0.05, t + 0.07);
-          g.gain.setValueAtTime(0.045, t + len - 0.12);
-          g.gain.linearRampToValueAtTime(0.0001, t + len + 0.06);
-          o.connect(lp); lp.connect(g); g.connect(master); o.start(t); o.stop(t + len + 0.1);
-        });
-      });
-      [0, len / 2].forEach(function (off, i) {
-        var o = ctx.createOscillator(), g = ctx.createGain(), tt = t + off;
-        o.type = 'triangle'; o.frequency.value = hz(c.bass);
-        g.gain.setValueAtTime(0.0001, tt);
-        g.gain.linearRampToValueAtTime(i ? 0.16 : 0.26, tt + 0.015);
-        g.gain.exponentialRampToValueAtTime(0.0001, tt + len / 2 - 0.02);
-        o.connect(g); g.connect(master); o.start(tt); o.stop(tt + len / 2);
-      });
-    }
 
     /* ---------- 伴奏 ---------- */
     var player = { on: false, id: 0, next: 0, beat: 0, bar: 0, timers: [] };
@@ -484,5 +498,5 @@
     return { load: load, stop: function () { stopDemo(); stopPlayer(); }, timers: timers, chord: function (dg) { return { name: CH[dg].name, pcs: CH[dg].pcs.slice() }; } };
   }
 
-  window.Guitar = { workbench: workbench };
+  window.Guitar = { workbench: workbench, midi: midi, sound: { pluck: pluck, thud: thud, tick: tick } };
 })();
