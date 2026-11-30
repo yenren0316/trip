@@ -2,13 +2,13 @@
  手機：內容在上、指板在中、底部固定伴奏列。
  電腦（900px 以上）：左欄練習內容，右欄指板和伴奏常駐。 */
 :root{
-  --paper:#F4EEE2; --card:#FFFDF8; --ink:#1E1A15; --ink-2:#4A4238; --ink-3:#8A7F70;
-  --line:#E2D8C6; --line-soft:#EDE5D6; --line-strong:#CDBFA8;
-  --root:#C8452C; --tone:#F3E7CC; --wood:#2A201A; --wood-2:#3A2C23; --ok:#2F6B52;
+  --paper:#12100D; --card:#1C1915; --ink:#F1E9DB; --ink-2:#C9BEAC; --ink-3:#8E8373;
+  --line:#2E2922; --line-soft:#26221C; --line-strong:#4A4238;
+  --root:#E0563A; --tone:#F3E7CC; --wood:#2A201A; --wood-2:#3A2C23; --ok:#6CC096; --ok-bg:#16241C; --ok-line:#2B4A3A;
   --r:16px; --gut:16px; --bar-h:124px;
   --kit-accent:var(--ok); --kit-ink:var(--ink); --kit-ink-2:var(--ink-2); --kit-muted:var(--ink-3);
   --kit-line:var(--line); --kit-line-soft:var(--line-soft); --kit-line-strong:var(--line-strong);
-  --kit-card:var(--card); --kit-ink-solid:var(--ink); --kit-warn:#C98A1B; --kit-radius:var(--r);
+  --kit-card:var(--card); --kit-ink-solid:#4A4238; --kit-warn:#C98A1B; --kit-radius:var(--r);
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -33,12 +33,12 @@ h1,h2,h3,p{margin:0}
 .wk b{display:block;font-size:11px;font-weight:700;color:var(--ink-3)}
 .wk span{font-size:13px;font-weight:700}
 .wk[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
-.wk[aria-pressed="true"] b{color:#B9AD9A}
+.wk[aria-pressed="true"] b{color:#6E6456}
 .wk.all b::after{content:" ✓";color:var(--ok)}
 .days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:8px}
 .dy{position:relative;height:42px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;transition:background-color .2s,border-color .2s,color .2s,transform .15s}
 .dy:active{transform:scale(.95)}
-.dy.done{color:var(--ok);border-color:#BFD5C8;background:#EAF2EC}
+.dy.done{color:var(--ok);border-color:var(--ok-line);background:var(--ok-bg)}
 .dy.done::after{content:"";position:absolute;right:5px;top:5px;width:6px;height:6px;border-radius:50%;background:var(--ok)}
 .dy.next{border-color:var(--root)}
 .dy[aria-pressed="true"]{background:var(--root);border-color:var(--root);color:#fff}
@@ -75,20 +75,35 @@ h1,h2,h3,p{margin:0}
 .fb .n text{font-weight:800;text-anchor:middle;dominant-baseline:central;pointer-events:none;font-family:inherit}
 .fb .o circle{fill:var(--wood);stroke:#7B6A5B;stroke-width:1.5}
 .fb .o text{fill:#A8998A}
+.fb .c text,.fb .hit text{fill:#1E1A15}
 .fb .c circle{fill:var(--tone)}
-.fb .c text{fill:var(--ink)}
 .fb .r circle{fill:var(--root)}
 .fb .r text{fill:#fff}
 .fb .dim{opacity:.28}
 .fb .ring{fill:none;stroke:#fff;stroke-width:2.5}
 .fb .hit circle:not(.ring){fill:#FFD27A;stroke:#fff;stroke-width:3}
-.fb .hit text{fill:var(--ink)}
 .cap{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:9px;font-size:13px;color:var(--ink-2);min-height:36px}
 .cap b{color:var(--ink);font-size:15px}
 .cap i{font-style:normal;color:var(--root);font-weight:800}
 .demo{min-height:36px;padding:0 14px;border:0;border-radius:999px;background:var(--ink);color:var(--paper);font-size:13px;font-weight:700;white-space:nowrap}
 .demo[hidden]{display:none}
 .hint{font-size:12px;color:var(--ink-3);margin-top:8px}
+
+/* 六線譜 */
+.tab{margin-top:10px;border-top:1px solid var(--line-soft);padding-top:6px}
+.tab[hidden]{display:none}
+.tab svg{display:block;width:100%;height:auto}
+.tab svg + svg{margin-top:2px}
+.tab .ln{stroke:var(--line-strong);stroke-width:1}
+.tab .bl{stroke:var(--ink-3);stroke-width:1.5}
+.tab text{font-family:inherit;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.tab .fr{fill:var(--ink);font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+.tab .bg{fill:var(--card)}
+.tab .ct{fill:var(--ink-3);font-size:11px;font-weight:700}
+.tab .sn{fill:var(--ink-3);font-size:10px;font-weight:700}
+.tab .tc{cursor:pointer}
+.tab .tc .hl{fill:transparent;transition:fill .12s ease}
+.tab .tc.on .hl{fill:rgba(224,86,58,.32)}
 
 /* 三段練習 */
 .day{display:none}
@@ -102,7 +117,7 @@ h1,h2,h3,p{margin:0}
 .tm small{display:block;font-size:10.5px;font-weight:700;color:var(--ink-3)}
 .tm.run{background:var(--root);border-color:var(--root);color:#fff}
 .tm.run small{color:#FFD9CF}
-.pass{margin-top:14px;background:#EEF4EF;border-color:#CADBCF}
+.pass{margin-top:14px;background:var(--ok-bg);border-color:var(--ok-line)}
 .pass .lbl{color:var(--ok)}
 .pass ul.kit-list{margin:0}
 .pass li[data-todo]{font-size:15px;font-weight:600;line-height:1.55;padding:5px 0 5px 32px}
@@ -114,32 +129,32 @@ h1,h2,h3,p{margin:0}
 .pre li[data-todo]{font-size:14.5px}
 
 /* 伴奏列 */
-.bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(30,26,21,.96);color:#F4EEE2;
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(28,25,21,.96);color:#F4EEE2;
   -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);padding:10px var(--gut) calc(10px + env(safe-area-inset-bottom));
   border-top:1px solid #3B332A}
 .bar-in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:auto 1fr;gap:9px 12px;align-items:center}
 .play{width:54px;height:54px;border-radius:50%;border:0;background:var(--root);color:#fff;display:grid;place-items:center;transition:transform .15s,background-color .2s}
 .play:active{transform:scale(.94)}
 .play svg{width:22px;height:22px;fill:currentColor}
-.play[aria-pressed="true"]{background:#F4EEE2;color:var(--ink)}
+.play[aria-pressed="true"]{background:#F4EEE2;color:#1E1A15}
 .lane{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
 .ch{height:54px;border-radius:12px;border:1px solid #4A4036;background:transparent;color:#B9AD9A;font-size:18px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;transition:background-color .15s,border-color .15s,color .15s}
 .ch .bt{display:flex;gap:4px;height:5px}
 .ch .bt i{width:5px;height:5px;border-radius:50%;background:#4A4036}
-.ch.on{background:#F4EEE2;border-color:#F4EEE2;color:var(--ink)}
+.ch.on{background:#F4EEE2;border-color:#F4EEE2;color:#1E1A15}
 .ch.on .bt i{background:#CDBFA8}
 .ch.on .bt i.b{background:var(--root)}
 .ch.off{opacity:.35}
 .ctl{grid-column:1 / -1;display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700}
 .seg{display:flex;border:1px solid #4A4036;border-radius:999px;overflow:hidden;flex:none}
 .seg button{border:0;background:transparent;color:#B9AD9A;padding:0 10px;height:34px;font-size:12.5px;font-weight:700;white-space:nowrap;transition:background-color .2s,color .2s}
-.seg button[aria-pressed="true"]{background:#F4EEE2;color:var(--ink)}
+.seg button[aria-pressed="true"]{background:#F4EEE2;color:#1E1A15}
 .bpm{display:flex;align-items:center;margin-left:auto;border:1px solid #4A4036;border-radius:999px;flex:none}
 .bpm button{width:34px;height:34px;border:0;background:transparent;color:#F4EEE2;font-size:18px;font-weight:700;line-height:1}
 .bpm output{min-width:30px;text-align:center;font-size:14px;font-variant-numeric:tabular-nums}
 .tick{width:34px;height:34px;border-radius:50%;border:1px solid #4A4036;background:transparent;color:#B9AD9A;display:grid;place-items:center;flex:none}
 .tick svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.tick[aria-pressed="true"]{background:#F4EEE2;border-color:#F4EEE2;color:var(--ink)}
+.tick[aria-pressed="true"]{background:#F4EEE2;border-color:#F4EEE2;color:#1E1A15}
 .clock{display:none;grid-column:1 / -1;align-items:center;justify-content:space-between;gap:10px;background:var(--root);border:0;border-radius:10px;color:#fff;padding:0 12px;height:34px;font-size:13px;font-weight:700;width:100%}
 .clock.on{display:flex;animation:fade .3s ease both}
 .clock b{font-size:16px;font-variant-numeric:tabular-nums}
@@ -163,7 +178,7 @@ body.timing{--bar-h:166px}
   .head h2{font-size:32px}
   .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:22px;align-items:start;margin-top:18px}
   .side{order:0;position:sticky;top:18px}
-  .bar{position:static;border-radius:var(--r);border:0;padding:14px;background:var(--ink)}
+  .bar{position:static;border-radius:var(--r);border:1px solid var(--line);padding:14px;background:var(--card)}
   .bar-in{max-width:none}
   .st p{font-size:15.5px}
   .fb svg{max-height:270px}

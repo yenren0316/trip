@@ -13,6 +13,7 @@
  *            mode ：'prog' 和弦進行、'drone' 單一和弦持續、'click' 只有節拍
  *            demo ：示範按鈕彈什麼（roots、arp、thirds、thirdsDown、fourths、g3、g4、dbl3、dbl6、triads），不給就不顯示
  *   stop()                                  停掉伴奏和示範
+ *            有 demo 的練習，指板下方會把同一段示範畫成六線譜（照目前選的指型），點任何一格可以聽
  *   timers(容器, 取標籤的函式)              容器裡的 .tm 按鈕變成倒數計時
  *   chord(級數)                             { name, pcs }
  *
@@ -61,13 +62,13 @@
     var MAXF = Math.max(13, Math.max.apply(null, POS.map(function (p) { return p.hi; })));
 
     /* ---------- 狀態 ---------- */
-    var ui = { pos: 2, label: false, full: false, grip: false, bpm: 60, tick: true };
+    var ui = { pos: 2, label: false, full: false, grip: false, bpm: 60, tick: true, tab: true };
     try {
       var sv = JSON.parse(localStorage.getItem(UI_KEY) || '{}');
       if (typeof sv.pos === 'number') ui.pos = Math.max(0, Math.min(4, sv.pos));
-      ui.label = !!sv.label; ui.full = !!sv.full; if (sv.tick === false) ui.tick = false;
+      ui.label = !!sv.label; ui.full = !!sv.full; if (sv.tick === false) ui.tick = false; if (sv.tab === false) ui.tab = false;
     } catch (e) {}
-    function saveUi() { try { localStorage.setItem(UI_KEY, JSON.stringify({ pos: ui.pos, label: ui.label, full: ui.full, tick: ui.tick })); } catch (e) {} }
+    function saveUi() { try { localStorage.setItem(UI_KEY, JSON.stringify({ pos: ui.pos, label: ui.label, full: ui.full, tick: ui.tick, tab: ui.tab })); } catch (e) {} }
     var focus = 'root', mode = 'prog', demoKind = null;
     function fdeg() { return focus === 'root' ? 1 : focus; }
 
@@ -78,10 +79,12 @@
         '<div class="brow"><div><p class="lbl">亮起來的音</p><div class="chips focus" data-g="focus"></div></div></div>' +
         '<div class="fb" data-g="fb"></div>' +
         '<div class="cap"><span data-g="cap"></span><button class="demo" data-g="demo" type="button" hidden>▶ 示範</button></div>' +
+        '<div class="tab" data-g="tab" hidden></div>' +
         '<div class="brow"><div class="chips" data-g="view">' +
           '<button class="chip" type="button" data-view="label" aria-pressed="false">顯示第幾音</button>' +
           '<button class="chip" type="button" data-view="full" aria-pressed="false">整條指板</button>' +
           '<button class="chip" type="button" data-view="grip" aria-pressed="false">三和弦按法</button>' +
+          '<button class="chip" type="button" data-view="tab" aria-pressed="false">六線譜</button>' +
         '</div></div>' +
         '<p class="hint">最上面是第 1 弦（最細）。點任何一個音可以聽。每天先用一個指型過關，有餘力再換下一個指型重做。</p>' +
       '</section>' +
@@ -188,8 +191,9 @@
       each(G.focus.children, function (b) { b.setAttribute('aria-pressed', b.dataset.focus === String(focus) ? 'true' : 'false'); });
       each(G.view.children, function (b) {
         var v = b.dataset.view;
-        b.setAttribute('aria-pressed', (v === 'label' ? ui.label : v === 'full' ? ui.full : ui.grip) ? 'true' : 'false');
+        b.setAttribute('aria-pressed', (v === 'label' ? ui.label : v === 'full' ? ui.full : v === 'tab' ? ui.tab : ui.grip) ? 'true' : 'false');
       });
+      paintTab();
     }
     function flash(key, ms) { var g = dots[key]; if (!g) return; g.classList.add('hit'); setTimeout(function () { g.classList.remove('hit'); }, ms); }
     function setFocus(v) { focus = v === 'root' ? 'root' : Number(v); }
@@ -199,7 +203,7 @@
     G.view.addEventListener('click', function (e) {
       var b = e.target.closest('.chip'); if (!b) return;
       var v = b.dataset.view;
-      if (v === 'label') ui.label = !ui.label; else if (v === 'full') ui.full = !ui.full; else { ui.grip = !ui.grip; if (ui.grip && focus === 'root') focus = PROG[0]; }
+      if (v === 'label') ui.label = !ui.label; else if (v === 'full') ui.full = !ui.full; else if (v === 'tab') ui.tab = !ui.tab; else { ui.grip = !ui.grip; if (ui.grip && focus === 'root') focus = PROG[0]; }
       saveUi(); paintBoard();
     });
     G.fb.addEventListener('click', function (e) { var g = e.target.closest('.n'); if (g) { pluck(midi(Number(g.dataset.s), Number(g.dataset.f)), 0, 0.8); flash(g.dataset.s + '-' + g.dataset.f, 260); } });
@@ -334,7 +338,7 @@
     G.tick.setAttribute('aria-pressed', ui.tick ? 'true' : 'false');
 
     /* ---------- 示範 ---------- */
-    var demo = { id: 0, on: false };
+    var demo = { id: 0, on: false, cur: -1 };
     function pairs(iv) {   /* 指型內的雙音：三度在相鄰兩條弦，六度隔一條弦 */
       var p = POS[ui.pos], out = [], sets = iv === 3 ? [[1, 0], [2, 1]] : [[2, 0], [3, 1]], steps = iv === 3 ? [3, 4] : [8, 9];
       sets.forEach(function (st) {
@@ -363,10 +367,44 @@
       else if (kind === 'triads') { seq = PROG.map(function (dg) { var g = gripFor(dg).map(function (q) { return { s: q.s, f: q.f, m: midi(q.s, q.f) }; }); g.deg = dg; return g; }); beats = 2; }
       return { seq: seq, beats: beats };
     }
+    /* 六線譜：把示範的那一段畫出來。手機一行 8 格，電腦一行 16 格 */
+    var tabSeq = [];
+    var wide = window.matchMedia ? window.matchMedia('(min-width:900px)') : null;
+    function paintTab() {
+      if (!demoKind || !ui.tab) { G.tab.hidden = true; G.tab.innerHTML = ''; tabSeq = []; return; }
+      var dm = buildDemo(demoKind), seq = dm.seq, per = wide && wide.matches ? 16 : 8;
+      var bar = Math.round(4 / dm.beats), counts = dm.beats === 1 ? ['1', '2', '3', '4'] : dm.beats === 2 ? ['1', '3'] : ['1', '&', '2', '&', '3', '&', '4', '&'];
+      var cw = 40, L = 22, T = 14, sy = 16, W = L + per * cw + 4, H = T + 5 * sy + 34, h = '';
+      for (var r0 = 0; r0 < seq.length; r0 += per) {
+        h += '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="六線譜">';
+        for (var s = 0; s < 6; s++) h += '<line class="ln" x1="' + L + '" y1="' + (T + s * sy) + '" x2="' + (W - 4) + '" y2="' + (T + s * sy) + '"/>';
+        h += '<text class="sn" x="9" y="' + T + '">1</text><text class="sn" x="9" y="' + (T + 5 * sy) + '">6</text>';
+        for (var k = 0; k <= per; k += bar) h += '<line class="bl" x1="' + (L + k * cw) + '" y1="' + T + '" x2="' + (L + k * cw) + '" y2="' + (T + 5 * sy) + '"/>';
+        for (var i = r0; i < Math.min(seq.length, r0 + per); i++) {
+          var x = L + (i - r0 + 0.5) * cw;
+          h += '<g class="tc" data-i="' + i + '"><rect class="hl" x="' + (x - cw / 2 + 2) + '" y="2" width="' + (cw - 4) + '" height="' + (H - 4) + '" rx="7"/>';
+          seq[i].forEach(function (n) {
+            var y = T + n.s * sy, w = n.f > 9 ? 22 : 14;
+            h += '<rect class="bg" x="' + (x - w / 2) + '" y="' + (y - 8) + '" width="' + w + '" height="16"/><text class="fr" x="' + x + '" y="' + y + '">' + n.f + '</text>';
+          });
+          h += '<text class="ct" x="' + x + '" y="' + (T + 5 * sy + 22) + '">' + counts[i % counts.length] + '</text></g>';
+        }
+        h += '</svg>';
+      }
+      G.tab.innerHTML = h; G.tab.hidden = !seq.length; tabSeq = seq;
+      markTab();
+    }
+    function markTab() { each(G.tab.querySelectorAll('.tc'), function (g) { g.classList.toggle('on', demo.on && Number(g.dataset.i) === demo.cur); }); }
+    G.tab.addEventListener('click', function (e) {
+      var g = e.target.closest('.tc'), notes = g && tabSeq[Number(g.dataset.i)]; if (!notes) return;
+      notes.forEach(function (x, j) { pluck(x.m, j * 0.02, 0.8); flash(x.s + '-' + x.f, 300); });
+    });
+    if (wide) { var onWide = function () { paintTab(); }; if (wide.addEventListener) wide.addEventListener('change', onWide); else if (wide.addListener) wide.addListener(onWide); }
+
     function stopDemo() {
       if (!demo.on) return;
-      demo.on = false; clearTimeout(demo.id);
-      G.demo.textContent = '▶ 示範';
+      demo.on = false; demo.cur = -1; clearTimeout(demo.id);
+      G.demo.textContent = '▶ 示範'; markTab();
     }
     function startDemo() {
       if (!demoKind || !audio()) return;
@@ -377,9 +415,11 @@
       (function step() {
         if (!demo.on) return;
         if (k >= dm.seq.length) { stopDemo(); return; }
+        demo.cur = k;
         var notes = dm.seq[k++];
         if (notes.deg && focus !== notes.deg) { focus = notes.deg; paintBoard(); paintLane(-1, -1); }
         notes.forEach(function (x, j) { pluck(x.m, demoKind === 'triads' ? j * 0.03 : 0, 0.8); flash(x.s + '-' + x.f, ms * 0.85); });
+        markTab();
         demo.id = setTimeout(step, ms);
       })();
     }
