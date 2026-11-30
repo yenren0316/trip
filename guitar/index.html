@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="light only">
+<meta name="robots" content="noindex,nofollow">
+<title>指彈筆記</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#F4EEE2">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="指彈筆記">
+<link rel="stylesheet" href="lib/notebook.css">
+</head>
+<body class="is-cover">
+<!-- 筆記本封面：列出所有練習頁。加新練習時在 .blocks 裡加一張 a.blk。 -->
+<div class="wrap cover">
+  <header class="top"><h1>指彈筆記</h1></header>
+
+  <p class="sec">練習</p>
+  <div class="blocks">
+    <a class="card blk" href="improv-28/">
+      <h2>C 大調即興</h2>
+      <p>28 天 · 聽和弦、跳進、節奏、雙音</p>
+      <span class="meta"><b id="imp28-n">0</b>/ 28 天</span>
+    </a>
+  </div>
+
+  <p class="sec">這支手機</p>
+  <div style="margin-top:8px" data-kit-panel></div>
+</div>
+<script>
+/* 各練習的進度（勾選存在 kit 的資料裡，這裡只讀） */
+(function () {
+  try {
+    var t = (JSON.parse(localStorage.getItem('trip-kit:guitar') || '{}').todo) || {}, n = 0;
+    for (var k in t) if (t[k] && k.indexOf('imp28-pass-') === 0) n++;
+    document.getElementById('imp28-n').textContent = n;
+  } catch (e) {}
+})();
+</script>
+<script src="../kit/trip-kit.js" defer></script>
+</body>
+</html>
