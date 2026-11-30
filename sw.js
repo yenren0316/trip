@@ -7,7 +7,7 @@
  *
  * 改了快取邏輯就把 VERSION 加一，舊快取會在下次開啟時清掉。
  */
-const VERSION = 1;
+const VERSION = 2;
 const SITE = 'trip-site-v' + VERSION;
 const FONTS = 'trip-fonts-v' + VERSION;
 const SCOPE = new URL(self.registration.scope).pathname;   // 例：/trip/
@@ -43,7 +43,17 @@ function keyFor(input) {
 async function stamp(res) {
   const headers = new Headers(res.headers);
   headers.set('x-kit-cached-at', String(Date.now()));
+  headers.set('Cache-Control', 'no-cache');
   return new Response(await res.blob(), { status: res.status, statusText: res.statusText, headers });
+}
+
+/* 交給頁面前改成 no-cache：同一個分頁重新整理時，瀏覽器會把還在有效期內的樣式和程式檔直接從記憶體拿出來用，
+   連 service worker 都不問，結果要開新分頁才看得到新版 */
+function fresh(res) {
+  if (res.redirected) return res;
+  const headers = new Headers(res.headers);
+  headers.set('Cache-Control', 'no-cache');
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }
 
 async function lookup(cache, key) {
@@ -80,11 +90,14 @@ function networkFirst(e) {
   const key = keyFor(req);
   let saving = Promise.resolve();
 
-  const network = fetch(req).then((res) => {
+  /* no-cache：每次都跟伺服器確認有沒有新版（沒變就回 304，很快）。
+     不加的話瀏覽器會先用自己暫存的舊檔（GitHub Pages 讓它留 10 分鐘），剛推上去的改動重新整理也看不到 */
+  const network = fetch(req, { cache: 'no-cache' }).then((res) => {
     if (res.ok && res.type === 'basic') {
       const copy = res.clone();
       saving = caches.open(SITE).then(async (c) => c.put(key, await stamp(copy)));
       e.waitUntil(saving.catch(() => {}));
+      return fresh(res);
     }
     return res;
   });
