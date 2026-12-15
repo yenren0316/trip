@@ -161,6 +161,8 @@ python3 kit/make-icons.py 資料夾名稱 字 --bg "#色1,#色2" [--fg "#字色"
 <div data-kit-panel></div>
 ```
 
+行程的附屬頁（例如 `sendai-yamagata-2027-01/zao-map.html` 雪道圖）放在同一個資料夾，從第二層用連結開過去。行程頁的 `<head>` 加 `<link rel="prefetch" href="附屬頁.html">`，kit 會在打開行程頁時一起存到手機，沒點開過也能離線看；附屬頁自己也載入 kit（加 `data-slug`）。
+
 手機上的資料是照資料夾名稱存的。同一趟行程有第二個頁面時（例如 `v2.html`），在 script 標籤加上 `data-slug`，兩個頁面就共用同一份勾選和私人欄位：
 
 ```html

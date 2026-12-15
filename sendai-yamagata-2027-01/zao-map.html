@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="dark only">
+<meta name="robots" content="noindex,nofollow">
+<title>藏王溫泉雪場 路線圖</title>
+<meta name="theme-color" content="#0F1A23">
+<style>
+  /* 藏王溫泉雪場路線圖：仙台山形行程的附屬頁，從行程頁滑雪項目的第二層連過來。
+     圖資：纜車、吊椅、雪道位置描自 Google 地圖（北朝上）；吊椅編號與上山順序依雪場官方 ゲレンデマップ。
+     這一頁由 build 腳本產生，資料在最後的 DATA。 */
+  :root{
+    color-scheme: dark only;
+    --bg:#0F1A23; --panel:#15232E; --panel-2:#1B2C38; --line:#263947; --line-2:#33495A;
+    --ink:#ECF0F3; --ink-2:#AEBBC5; --ink-3:#71879A;
+    --g:#45C47A; --r:#F06A5D; --k:#F4F6F8; --lift:#7EA9F2; --lamp:#E8994F;
+    --r12:12px; --ease:cubic-bezier(.22,.61,.36,1); --mv:8px;
+    --sans:"PingFang TC","Hiragino Sans","Noto Sans TC","Noto Sans CJK TC","Microsoft JhengHei",system-ui,-apple-system,sans-serif;
+  }
+  @media (prefers-reduced-motion: reduce){ :root{--mv:0px} }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.55;
+    -webkit-font-smoothing:antialiased;min-height:100vh}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+
+  .hd{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 10px;
+    border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:20}
+  .back{display:inline-flex;align-items:center;gap:2px;height:34px;padding:0 12px 0 8px;border-radius:999px;
+    border:1px solid var(--line-2);color:var(--ink);text-decoration:none;font-size:13.5px;font-weight:600;flex:none}
+  .back svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .hd h1{font-size:16.5px;font-weight:700;letter-spacing:.02em;line-height:1.25;min-width:0}
+  .hd h1 span{display:block;font-size:11.5px;font-weight:500;color:var(--ink-3);letter-spacing:.04em}
+
+  .lay{display:flex;flex-direction:column;gap:12px;padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 24px);
+    max-width:1440px;margin:0 auto}
+  .mapcard{background:var(--panel);border:1px solid var(--line);border-radius:var(--r12);overflow:hidden}
+  .mapwrap{position:relative;height:min(70vh,calc((100vw - 32px) * .86));min-height:300px;background:#13212B;touch-action:none;
+    user-select:none;-webkit-user-select:none;cursor:grab}
+  .mapwrap.drag{cursor:grabbing}
+  #map{display:block;width:100%;height:100%}
+  .north{position:absolute;left:10px;top:10px;height:28px;padding:0 10px;border-radius:8px;background:rgba(15,26,35,.82);
+    border:1px solid var(--line-2);font-size:12px;font-weight:700;display:flex;align-items:center;gap:4px;pointer-events:none}
+  .zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+  .zoom button{width:40px;height:40px;border-radius:10px;background:rgba(21,35,46,.92);border:1px solid var(--line-2);
+    font-size:20px;font-weight:600;display:grid;place-items:center}
+  .zoom button.fit{font-size:11.5px;font-weight:700}
+  .zoom button:active{background:var(--panel-2)}
+  .scale{position:absolute;left:10px;bottom:10px;padding:4px 8px 5px;border-radius:7px;background:rgba(15,26,35,.82);
+    font-size:11px;color:var(--ink-2);pointer-events:none}
+  .scale i{display:block;height:6px;margin-top:3px;border:1.5px solid var(--ink-2);border-top:0}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 14px 12px;font-size:12px;color:var(--ink-2);border-top:1px solid var(--line)}
+  .legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .legend b{display:inline-block;width:22px;height:4px;border-radius:2px}
+  .legend .lf{height:0;border-top:2.5px dashed var(--lift);border-radius:0}
+  .legend p{flex-basis:100%;font-size:11.5px;color:var(--ink-3)}
+
+  /* 地圖圖層 */
+  .pst{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-width:3.2px;opacity:.85;transition:opacity .3s var(--ease)}
+  .pst.g{stroke:var(--g)} .pst.r{stroke:var(--r)} .pst.k{stroke:var(--k)}
+  .lft{stroke:var(--lift);stroke-width:2px;stroke-dasharray:6 4;vector-effect:non-scaling-stroke;opacity:.9;transition:opacity .3s var(--ease)}
+  #map.sel .pst{opacity:.2} #map.sel .lft{opacity:.25}
+  .rt{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;transition:opacity .3s var(--ease)}
+  .rt-halo{stroke:#0B141B;stroke-width:11px}
+  .rt-g{stroke:var(--g);stroke-width:6px} .rt-r{stroke:var(--r);stroke-width:6px} .rt-k{stroke:var(--k);stroke-width:6px}
+  .rt-lift{stroke:var(--lift);stroke-width:4px;stroke-dasharray:9 6}
+  .rt.dim{opacity:.28}
+  .lb{font-size:13px;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:#0B141B;stroke-width:3.5px;stroke-linejoin:round}
+  .lb.area{font-size:12px;font-weight:600;fill:#C7D3DC}
+  .lb.lf{font-size:10.5px;font-weight:600;fill:#A9C4F5}
+  .lb.poi{font-size:11.5px;fill:#F2C79C}
+  .st{fill:#0F1A23;stroke:var(--lift);stroke-width:2.2px}
+  .st.end{fill:var(--lamp);stroke:#0B141B}
+  .st.start{fill:var(--g);stroke:#0B141B}
+  .tag{font-size:11px;font-weight:800;paint-order:stroke;stroke:#0B141B;stroke-width:3px}
+  .tag.start{fill:var(--g)} .tag.end{fill:var(--lamp)}
+  .num circle{fill:#0B141B;stroke:var(--ink);stroke-width:1.6px}
+  .num text{font-size:11px;font-weight:800;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+  .num.on circle{fill:var(--ink)} .num.on text{fill:#0B141B}
+  .arw{fill:#0B141B;stroke:var(--ink);stroke-width:1.3px;stroke-linejoin:round}
+  #ov .hide{display:none}
+
+  /* 右側：路線清單和步驟 */
+  .side{display:flex;flex-direction:column;gap:12px}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:var(--r12);padding:14px}
+  .grp{font-size:12px;font-weight:700;color:var(--ink-3);letter-spacing:.06em;margin:2px 2px 8px}
+  .grp:not(:first-child){margin-top:14px}
+  .rbtn{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;padding:10px 12px;margin-top:6px;border-radius:10px;
+    background:var(--panel-2);border:1px solid var(--line);text-align:left;font-size:14.5px;font-weight:700;
+    transition:background .2s var(--ease),border-color .2s var(--ease),color .2s var(--ease)}
+  .rbtn small{margin-left:auto;font-size:11.5px;font-weight:600;color:var(--ink-3);white-space:nowrap}
+  .rbtn.on{background:var(--lift);border-color:var(--lift);color:#0B141B}
+  .rbtn.on small{color:#21344A}
+  .detail{animation:fadeIn .3s var(--ease)}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(var(--mv))}to{opacity:1;transform:none}}
+  .detail h2{font-size:18px;line-height:1.35}
+  .detail .note{margin-top:6px;font-size:13.5px;color:var(--ink-2)}
+  .steps{list-style:none;margin-top:12px;border-top:1px solid var(--line)}
+  .step{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer;
+    border-radius:8px;transition:background .2s var(--ease)}
+  .step:last-child{border-bottom:0}
+  .step.on{background:var(--panel-2)}
+  .step .n{width:26px;height:26px;border-radius:50%;border:1.6px solid var(--ink-2);display:grid;place-items:center;font-size:12px;font-weight:800}
+  .step.on .n{background:var(--ink);color:#0B141B;border-color:var(--ink)}
+  .step h3{font-size:14.5px;line-height:1.4;font-weight:700}
+  .step h3 em{font-style:normal;display:inline-block;font-size:11px;font-weight:800;padding:1px 6px;border-radius:5px;margin-right:6px;
+    vertical-align:1px;background:rgba(126,169,242,.18);color:var(--lift)}
+  .step h3 em.g{background:rgba(69,196,122,.16);color:var(--g)}
+  .step h3 em.r{background:rgba(240,106,93,.16);color:var(--r)}
+  .step h3 em.k{background:rgba(244,246,248,.14);color:var(--k)}
+  .step p{margin-top:3px;font-size:13px;color:var(--ink-2)}
+  .empty{font-size:13.5px;color:var(--ink-3)}
+
+  @media (min-width:900px){
+    .lay{display:grid;grid-template-columns:minmax(0,1fr) 380px;align-items:start;padding:16px 20px 24px}
+    .mapwrap{height:calc(100vh - 170px);max-height:none;min-height:520px}
+    .side{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto}
+  }
+</style>
+</head>
+<body>
+<header class="hd">
+  <a class="back" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>行程</a>
+  <h1>藏王溫泉雪場 · 路線圖<span>蔵王温泉スキー場</span></h1>
+</header>
+<main class="lay">
+  <section class="mapcard">
+    <div class="mapwrap" id="wrap">
+      <svg id="map" aria-label="藏王溫泉雪場地圖，北朝上">
+        <g id="world"><g id="g-pst"></g><g id="g-lft"></g><g id="g-rt"></g></g>
+        <g id="ov"><g id="o-lb"></g><g id="o-arw"></g><g id="o-mk"></g></g>
+      </svg>
+      <div class="north" aria-hidden="true">↑ 北</div>
+      <div class="zoom">
+        <button type="button" id="zin" aria-label="放大">＋</button>
+        <button type="button" id="zout" aria-label="縮小">－</button>
+        <button type="button" id="zfit" class="fit" aria-label="顯示全圖">全圖</button>
+      </div>
+      <div class="scale" id="scale"><span></span><i></i></div>
+    </div>
+    <div class="legend">
+      <span><b class="lf"></b>纜車／吊椅</span>
+      <span><b style="background:var(--g)"></b>初級</span>
+      <span><b style="background:var(--r)"></b>中級</span>
+      <span><b style="background:var(--k)"></b>上級</span>
+      <p>位置描自 Google 地圖，吊椅編號依雪場官方路線圖。現場以指標為準。</p>
+    </div>
+  </section>
+  <aside class="side">
+    <div class="box" id="list"></div>
+    <div class="box" id="detail"><p class="empty">選一條路線，地圖上會只亮那一條。</p></div>
+  </aside>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var D = {"w":5110,"h":4112,"m":0.9391,"pistes":{"g":["1766,796 1794,815 1900,864 1930,881 1986,918 2010,942 2029,954 2050,962 2127,981 2123,989 1966,989","2985,811 3005,804 3027,799 3049,802 3119,838 3165,871 3246,910 3305,944 3368,968","2961,818 2907,834 2886,845 2880,854 2876,865 2876,887 2874,909","2832,946 2802,963 2730,992 2607,1051","1932,989 1863,989 1807,995 1764,1010 1745,1021","2146,990 2146,990","2146,990 2149,986 2158,989 2224,1001","2224,1001 2257,1007","2224,1001 2215,1020 2215,1043 2218,1054 2232,1083","2232,1083 2072,1159 2037,1186 2021,1217 2017,1239 2010,1272 2008,1306 2008,1329 2024,1332 2103,1332 2216,1328 2474,1308","2232,1083 2269,1151 2291,1177 2308,1191 2336,1210 2414,1250 2433,1262 2460,1282 2477,1297 2474,1308","3411,1113 3399,1131 3380,1144 3325,1155 3302,1163 3254,1191 3228,1211 3217,1216 3195,1220","3765,1243 3795,1291 3811,1306 3828,1321 3861,1330 4028,1363 4084,1376 4099,1383 4111,1393 4122,1405 4129,1419 4134,1434 4135,1450 4130,1497 4120,1528 4097,1569 4081,1584 4024,1593 3957,1620 3948,1627 3942,1636 3933,1663 3931,1675 3919,1673 3909,1680","3706,1256 3708,1267 3720,1299 3793,1426 3840,1503 3849,1524 3856,1545 3866,1589 3874,1634 3878,1645 3884,1655 3891,1664 3909,1680","3662,1288 3653,1344 3645,1423 3642,1433","2474,1308 2485,1306 2534,1351 2553,1364 2563,1369 2585,1373 2608,1375 2709,1368 2732,1368 2754,1371 2786,1380 2815,1397 2842,1418 2865,1442 2873,1463 2878,1485 2884,1541 2882,1564 2876,1608 2876,1620 2879,1630 2886,1638 2896,1646 2948,1668 2979,1700 2997,1728 3004,1736 3026,1745 3058,1753 3114,1764 3226,1776 3270,1783 3335,1804 3366,1816 3421,1843 3501,1906 3511,1911 3577,1927 3596,1938 3604,1947","3642,1433 3653,1432 3758,1565 3812,1622 3892,1694","3642,1433 3626,1476 3603,1514","2028,1437 2017,1456 2006,1489 2002,1522 1995,1530 1984,1532 1974,1537 1958,1553","3603,1514 3607,1516 3644,1558 3691,1607 3731,1644 3825,1723","3603,1514 3581,1539 3541,1579 3532,1586 3511,1594 3500,1596 3478,1593 3425,1573 3402,1559","1958,1553 1941,1554 1933,1560","1958,1553 1962,1556 2140,1584 2173,1591 2225,1609 2303,1620 2370,1611","1917,1556 1928,1555 1933,1560","1917,1556 1906,1558 1865,1573 1845,1584 1827,1598","1917,1556 1923,1566","1933,1560 1923,1566","1923,1566 1846,1608 1836,1612 1827,1598","1827,1598 1818,1605 1808,1610","1808,1610 1798,1613","1808,1610 1814,1620 1804,1623","1798,1613 1775,1615 1584,1610 1551,1618","1798,1613 1804,1623","1551,1618 1530,1627","1551,1618 1556,1634 1770,1628 1804,1623","3909,1680 3902,1687 3892,1694","3909,1680 3916,1715 3909,1736 3886,1788 3884,1804 3880,1883 3887,1946 3865,2040 3861,2071 3862,2087","3892,1694 3873,1705 3832,1723 3825,1723","3825,1723 3821,1727 3800,1736 3722,1747 3712,1751 3702,1758 3691,1777 3683,1810 3684,1866 3682,1877 3665,1906 3657,1914 3604,1947","3604,1947 3651,2002 3696,2047 3759,2119 3804,2167 3864,2220 3844,2239 3797,2278 3753,2318 3668,2403 3630,2448 3597,2499 3596,2590","1721,651 1707,623 1675,573 1654,549 1631,527 1559,482 1452,429 1388,380 1329,327 1332,288 1349,255 1387,186 1411,153 1443,127 1474,105 1512,90 1539,115","1521,2040 1550,2054 1640,2086 1647,2092 1655,2091 1665,2101 1669,2099 1683,2106 1682,2110 1697,2114 1699,2120 1713,2135 1714,2153 1701,2204 1698,2244 1703,2263 1824,2471 1904,2586 1912,2604 1918,2622 1924,2662 1923,2721 1919,2740 1912,2763 1896,2796 1886,2807","3862,2087 3864,2102 3866,2102","3862,2087 3866,2102","3866,2102 3866,2118 3877,2140 3867,2272","3867,2272 3853,2286 3838,2365 3831,2384 3819,2399 3705,2480 3676,2507 3636,2552 3618,2555 3604,2571 3596,2590","3867,2272 3975,2347 4027,2408 4037,2426","4020,2499 3992,2526 3961,2552 3948,2567 3939,2584 3939,2605 3965,2658 3970,2677 3972,2696 3968,2737 3970,2756 3984,2770 4002,2780 4020,2785 4040,2789 4120,2797 4160,2794 4218,2777 4273,2756 4282,2770","3596,2590 3586,2607 3573,2622 3500,2691 3460,2735 3450,2752 3447,2772 3439,2790 3426,2805 3400,2821 3373,2851","4282,2770 4261,2802 4254,2821 4264,2837 4282,2872","4282,2770 4314,2849 4282,2872","1886,2807 1893,2816","1886,2807 1874,2823","1893,2816 1874,2823","1893,2816 1890,2837","1874,2823 1890,2837","1874,2823 1860,2839 1845,2851 1829,2862 1811,2871 1791,2877 1773,2881 1753,2877 1682,2841 1662,2839 1642,2839 1623,2843 1593,2870 1488,2991 1457,3063 1458,3083 1462,3102 1471,3120 1482,3137 1496,3151 1557,3180 1569,3178 1578,3180 1589,3178 1598,3180 1609,3178 1618,3180 1629,3178 1638,3180 1650,3177 1658,3180 1669,3177 1709,3177 1749,3171","1890,2837 1886,2856 1886,2876 1890,2897 1897,2914 1922,2945 1952,2972 1968,2983 1986,2990 2086,2995 2146,3000 2184,3010","4282,2872 4202,2932 4166,2950 4075,3028 3964,3113 3914,3146 3880,3163 3786,3219","3363,3046 3375,3063 3389,3077 3399,3094 3399,3114 3393,3133 3383,3150 3369,3164 3350,3197 3318,3218 3284,3312 3282,3334 3283,3372 3266,3383","1640,3085 1692,3114 1726,3135 1740,3150 1749,3171","1749,3171 1771,3175","1771,3175 1811,3177 1848,3182 1960,3226 2050,3267 2170,3339 2212,3359 2234,3366","1771,3175 1747,3211 1721,3241 1706,3254 1656,3289 1613,3330 1538,3424 1506,3475","2994,3263 3054,3276 3130,3302 3166,3318 3201,3336 3234,3358 3266,3383","2808,3337 2811,3351 2802,3355 2796,3364","2796,3364 2784,3364 2778,3373","2796,3364 2795,3376","2234,3366 2272,3373 2312,3376 2391,3376 2626,3369 2746,3368","2234,3366 2228,3378 2244,3415 2256,3431 2288,3455 2324,3472 2338,3486 2356,3522 2367,3538 2444,3631 2486,3673 2498,3688","2746,3368 2760,3380 2765,3367 2778,3373","2746,3368 2741,3388 2693,3424 2679,3438 2667,3454 2643,3509 2632,3526 2608,3557 2574,3607 2545,3660 2537,3678 2516,3687 2498,3688","3512,3372 3458,3399 3398,3417 3357,3416 3317,3413 3299,3406 3284,3394 3266,3383","2778,3373 2795,3376","2795,3376 2828,3396 2861,3420 2906,3459 2922,3474 2937,3485","3266,3383 3251,3413 3229,3469 3165,3546 3148,3556 3128,3559","2937,3485 2924,3498 2930,3577 2946,3635 2945,3655 2934,3714 2934,3734 2948,3742 2959,3724 2973,3710 3035,3660 3052,3651 3090,3638 3105,3626 3130,3594 3140,3576 3128,3559","2937,3485 3014,3549 3032,3558 3050,3565 3070,3569 3090,3568 3128,3559","1450,3554 1352,3631 1284,3704 1265,3761 1259,3795 1256,3841 1251,3873","2498,3688 2478,3695 2334,3725 2274,3735 2234,3739 2175,3734 2056,3748","1653,3715 1524,3768 1505,3771 1446,3763 1426,3766 1352,3814 1337,3828 1310,3856 1298,3872 1251,3873","718,2632 691,2557 662,2529 628,2508 393,2457 307,2509 279,2537 247,2559 199,2619 169,2643 135,2661 120,2698 139,2732 163,2761 195,2787 233,2801 304,2842 339,2849 364,2844 399,2825 430,2805 501,2815 539,2834 575,2848 607,2866 662,2925 701,2937 739,2926 763,2925 963,2945 1003,2947 1041,2943 1106,2898 1145,2893","1251,3873 1245,3913","3650,661 3650,661"],"r":["3434,762 3454,735 3469,719 3550,652 3625,594 3635,582 3660,541","1985,915 2064,915 2120,918 2165,913 2176,914 2209,921","2746,987 2865,1017 2944,1052 2980,1080 2988,1090 3013,1126 3041,1159 3137,1219 3140,1228","2307,1020 2328,1026 2467,1037 2658,1056 2669,1059 2754,1088","2234,1080 2300,1088 2344,1097 2431,1134 2498,1147 2567,1148","2754,1088 2777,1104 2813,1137 2869,1208 2877,1216 2906,1232 2926,1239 2949,1241 3073,1236","2754,1088 2749,1094 2722,1112 2692,1167","2644,1137 2692,1167","2692,1167 2711,1179 2746,1208 2769,1232 2818,1307 2828,1316 2825,1331 2783,1346 2728,1362 2721,1362 2661,1331 2640,1323 2618,1320 2573,1326 2519,1309","3184,1220 3140,1228","3140,1228 3073,1236","3073,1236 3113,1292 3122,1313 3125,1335 3125,1357 3114,1388 3105,1408 3098,1417 3088,1424 3067,1431 3045,1434 3023,1433 3001,1428 2960,1410 2888,1363","1666,1280 1686,1282 1699,1278","1699,1278 1700,1273 1709,1276 1709,1285","1699,1278 1700,1286 1709,1285","1811,1279 1767,1281 1751,1276 1727,1280 1721,1284 1709,1285","1811,1279 1811,1279","3657,1283 3651,1291 3618,1350 3604,1368 3515,1437 3478,1462 3437,1481 3368,1500","2477,1293 2519,1309","2519,1309 2494,1378 2483,1398 2467,1412 2416,1437 2405,1442 2374,1449 2329,1453 2261,1453 2048,1437 2037,1434 2027,1429 2019,1421 2013,1412 2002,1380","2374,1610 2433,1608 2523,1611 2534,1613 2541,1622 2542,1633 2540,1648","1723,636 1636,489 1636,485 1622,458 1616,453 1597,421 1537,315 1456,133","1450,2064 1474,2084 1478,2093 1486,2094 1493,2106 1498,2104","1498,2104 1510,2114 1508,2118","1498,2104 1508,2118","1508,2118 1715,2288","1931,2459 1942,2497 1956,2576 1966,2615 1991,2669 2074,2782 2074,2795 2080,2834","4850,2793 4837,2758 4824,2743 4792,2719 4636,2693 4596,2689 4556,2688 4538,2695 4522,2706 4470,2767 4455,2781 4422,2796 4403,2803 4384,2807 4366,2814 4332,2837","2080,2834 2105,2834 2136,2882 2190,2945 2201,2962 2209,2980 2216,2999 2216,3018","2080,2834 2094,2933 2111,2990","1198,2909 1185,2895 1180,2901 1170,2894","1198,2909 1205,2895 1209,2893 1325,2893 1345,2899 1356,2915 1365,2933 1379,2976 1382,2996 1382,3035","1198,2909 1236,2922 1245,2922 1255,2925 1276,2922 1291,2933 1345,2990 1382,3035","1382,3035 1403,3052 1415,3068 1458,3109","2832,3352 2849,3363 2869,3365 2886,3374 2913,3404 2928,3416 2946,3425 2984,3435 3044,3445 3064,3446 3101,3440 3122,3433 3182,3425 3221,3417 3277,3399","2543,3682 2602,3673 2701,3664 2780,3649 2800,3649 2838,3659 2854,3671 2892,3717","1533,3795 1445,3837","659,2540 639,2577","639,2577 604,2649 593,2687 571,2721 470,2785","639,2577 729,2673 740,2711 747,2751 751,2791 747,2831 748,2911"],"k":["3378,971 3395,1000 3401,1022 3413,1099 3414,1132","3154,1228 3197,1239 3337,1284 3348,1287 3393,1287 3402,1277","3395,1234 3394,1256 3402,1277","3402,1277 3412,1298 3417,1313 3409,1364 3407,1387","3820,1317 3852,1364 3881,1412 3901,1439 3930,1477 3988,1546 3996,1567","2796,3854 2772,3887 2756,3900 2739,3909 2683,3931 2644,3939 2606,3951 2516,3995 2441,4022 2421,4020 2392,4001 2365,3973 2333,3950 2296,3936 2278,3927 2192,3877","343,2509 350,2549 371,2582 419,2646 439,2681 451,2721 455,2759"]},"lifts":[{"ja":"蔵王中央ロープウェイ","zh":"中央纜車","a":[1503.7,1630.8],"b":[3341.3,1521.1]},{"ja":"蔵王スカイケーブル","zh":"Sky Cable","a":[1928.9,928.1],"b":[3423.8,928.1]},{"ja":"温泉第2クワッド","zh":null,"a":[1814.1,950.4],"b":[2784.9,950.4]},{"ja":"温泉第1ペア","zh":null,"a":[1726.0,1035.0],"b":[2207.1,1010.6]},{"ja":"温泉第3パラレル","zh":null,"a":[1749.6,779.0],"b":[2225.0,910.2]},{"ja":"温泉第4クワッド","zh":null,"a":[2151.8,1065.8],"b":[3083.2,1354.7]},{"ja":"温泉蔵王国体ペア","zh":null,"a":[2726.1,1032.8],"b":[3101.1,1168.3]},{"ja":"サンライズペア","zh":null,"a":[2014.9,1359.8],"b":[2486.0,1356.2]},{"ja":"中森第1トリプル","zh":null,"a":[1552.5,1643.7],"b":[2163.3,1625.8]},{"ja":"中森第2ペア","zh":null,"a":[1977.6,1587.0],"b":[2527.5,1656.6]},{"ja":"見返りペア","zh":null,"a":[3468.2,946.1],"b":[3413.0,1378.4]},{"ja":"中央第1ペア","zh":null,"a":[3359.2,1469.5],"b":[3642.4,1261.5]},{"ja":"中央第2ペア","zh":null,"a":[3728.5,1240.0],"b":[3950.7,1577.0]},{"ja":"片貝トリプル","zh":null,"a":[3943.1,1717.6],"b":[3909.1,2157.6]},{"ja":"菖蒲沼第2ペア","zh":null,"a":[3623.1,2497.6],"b":[3859.1,2207.6]},{"ja":"パラダイスペア","zh":null,"a":[3949.1,2357.6],"b":[4289.1,2807.6]},{"ja":"蔵王ロープウェイ山麓線","zh":"山麓線纜車","a":[1459.1,1963.6],"b":[2821.1,3169.6]},{"ja":"蔵王ロープウェイ山頂線","zh":"山頂線纜車","a":[2821.1,3169.6],"b":[4823.1,2837.6]},{"ja":"横倉第1ペア","zh":null,"a":[1419.1,2087.6],"b":[1903.1,2493.6]},{"ja":"横倉第2ペア","zh":null,"a":[1929.1,2437.6],"b":[2209.1,3017.6]},{"ja":"アストリア第1ペア","zh":null,"a":[1645.1,2367.6],"b":[2059.1,2967.6]},{"ja":"アストリア第2ペア","zh":null,"a":[1939.1,2887.6],"b":[2259.1,3307.6]},{"ja":"アストリア第3ペア","zh":null,"a":[2275.1,3343.6],"b":[2795.1,3307.6]},{"ja":"樹氷高原の吊椅","zh":null,"a":[3019.1,3267.6],"b":[3449.1,3381.6]},{"ja":"黒姫第1クワッド","zh":null,"a":[1259.1,3963.6],"b":[2905.1,3751.6]},{"ja":"竜山ペア","zh":null,"a":[1555.0,125.0],"b":[1771.0,601.0]},{"ja":"ダイヤモンド第2ペア","zh":null,"a":[3627.0,369.0],"b":[3435.0,753.0]}],"places":[{"zh":"中央纜車溫泉站","ja":"中央ロープウェイ 温泉駅","kind":"st","z":0,"p":[1503.7,1630.8]},{"zh":"鳥兜站","ja":"鳥兜駅","kind":"st","z":0,"p":[3341.3,1521.1]},{"zh":"中央高原站","ja":"中央高原駅","kind":"st","z":0,"p":[3423.8,928.1]},{"zh":"上之台站","ja":"スカイケーブル 上の台駅","kind":"st","z":1,"p":[1928.9,928.1]},{"zh":"山麓站","ja":"蔵王ロープウェイ 山麓駅","kind":"st","z":0,"p":[1459.1,1963.6]},{"zh":"樹冰高原站","ja":"樹氷高原駅","kind":"st","z":0,"p":[2821.1,3169.6]},{"zh":"地藏山頂站","ja":"地蔵山頂駅","kind":"st","side":"l","z":0,"p":[4823.1,2837.6]},{"zh":"中央第2吊椅頂","ja":"中央第2ペア 降り場","kind":"st","side":"l","z":1,"p":[3960.1,1587.8]},{"zh":"ジュピア · 雪具ポケット","ja":"蔵王ベースセンター ジュピア","kind":"poi","z":1,"p":[1711.6,1009.2]},{"zh":"溫泉街","ja":"蔵王温泉","kind":"area","z":0,"p":[1774.7,1229.3]},{"zh":"上之台雪場","ja":"上の台ゲレンデ","kind":"area","z":1,"p":[1918.1,870.8]},{"zh":"日出雪場","ja":"サンライズゲレンデ","kind":"area","z":1,"p":[2247.9,1293.8]},{"zh":"中央雪場","ja":"中央ゲレンデ","kind":"area","z":1,"p":[3760.7,1358.3]},{"zh":"哈嫩卡姆 A","ja":"ハーネカムAコース","kind":"area","z":2,"p":[2620.7,1136.1]},{"zh":"哈嫩卡姆 C","ja":"ハーネカムCコース","kind":"area","z":2,"p":[2864.5,1365.5]},{"zh":"高鳥路線","ja":"高鳥コース","kind":"area","z":1,"p":[2957.7,806.3]},{"zh":"大平路線","ja":"大平コース","kind":"area","z":1,"p":[2943.4,1673.8]},{"zh":"鑽石谷","ja":"ダイヤモンドバレー","kind":"area","z":1,"p":[3581.5,770.4]},{"zh":"竜山","ja":"竜山ゲレンデ","kind":"area","z":1,"p":[1287.0,317.0]},{"zh":"天堂雪場","ja":"パラダイスゲレンデ","kind":"area","z":0,"p":[4139.1,2577.6]},{"zh":"菖蒲沼","ja":"菖蒲沼ゲレンデ","kind":"area","z":1,"p":[3519.1,2337.6]},{"zh":"橫倉","ja":"横倉ゲレンデ","kind":"area","z":0,"p":[1719.1,2657.6]},{"zh":"黑姬","ja":"黒姫ゲレンデ","kind":"area","z":1,"p":[1519.1,3817.6]},{"zh":"樹冰原路線","ja":"ザンゲ坂・樹氷原コース","kind":"area","z":1,"p":[3699.1,3257.6]},{"zh":"樹冰觀景點","ja":"蔵王の樹氷","kind":"poi","z":1,"p":[4729.1,2703.6]}],"routes":[{"id":"sanroku-jizo","grp":"up","name":"山麓站 → 地藏山頂","tag":"觀光線","note":"兩段纜車直達山頂，不用滑雪。","steps":[{"type":"lift","no":"①","title":"山麓線：山麓站 → 樹冰高原站","desc":"山麓站在溫泉街南邊。","path":[[1459.1,1963.6],[2821.1,3169.6]]},{"type":"lift","no":"②","title":"山頂線：樹冰高原站 → 地藏山頂站","desc":"強風時停駛，出發前看官網運行狀況。","path":[[2821.1,3169.6],[4823.1,2837.6]]}]}]};
+  var NS = 'http://www.w3.org/2000/svg';
+  var $ = function (s) { return document.querySelector(s); };
+  var el = function (tag, attrs, parent) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  var wrap = $('#wrap'), svg = $('#map'), gWorld = $('#world'), oLb = $('#o-lb'), oArw = $('#o-arw'), oMk = $('#o-mk');
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var DIFF = { g: '綠 · 初級', r: '紅 · 中級', k: '黑 · 上級' };
+
+  /* ---------- 地圖內容 ---------- */
+  ['g', 'r', 'k'].forEach(function (k) {
+    D.pistes[k].forEach(function (pts) { el('polyline', { points: pts, 'class': 'pst ' + k }, $('#g-pst')); });
+  });
+  D.lifts.forEach(function (L) {
+    el('line', { x1: L.a[0], y1: L.a[1], x2: L.b[0], y2: L.b[1], 'class': 'lft' }, $('#g-lft'));
+  });
+
+  var labels = [];   // 跟著地圖移動、但字的大小固定的東西
+  function addLabel(p, text, cls, z, dx, dy, anchor) {
+    var t = el('text', { 'class': 'lb ' + cls, 'text-anchor': anchor || 'start' }, oLb);
+    t.textContent = text;
+    labels.push({ p: p, node: t, z: z, dx: dx, dy: dy });
+  }
+  D.places.forEach(function (P) {
+    if (P.kind === 'st') {
+      var c = el('circle', { r: 5.5, 'class': 'st' }, oLb);
+      labels.push({ p: P.p, node: c, z: P.z, dx: 0, dy: 0, circle: true, name: P.zh });
+      if (P.side === 'l') addLabel(P.p, P.zh, 'stn', P.z, -9, 4.5, 'end'); else addLabel(P.p, P.zh, 'stn', P.z, 9, 4.5);
+    } else {
+      addLabel(P.p, P.zh, P.kind, P.z, 0, 4, 'middle');
+    }
+  });
+  D.lifts.forEach(function (L) {
+    var t = el('text', { 'class': 'lb lf', 'text-anchor': 'middle' }, oLb);
+    t.textContent = L.zh ? L.zh : L.ja;
+    labels.push({ p: [(L.a[0] + L.b[0]) / 2, (L.a[1] + L.b[1]) / 2], node: t, z: 2, dx: 0, dy: -5, along: L });
+  });
+
+  /* ---------- 平移、縮放 ---------- */
+  var v = { s: 1, tx: 0, ty: 0 }, fitS = 1, vw = 0, vh = 0;
+  function size() { var r = svg.getBoundingClientRect(); vw = r.width; vh = r.height; }
+  function boundsView(b, pad, raw) {
+    var bw = Math.max(b[2] - b[0], 1), bh = Math.max(b[3] - b[1], 1);
+    var s = Math.min((vw - pad * 2) / bw, (vh - pad * 2) / bh);
+    if (!raw) s = clampS(s);
+    return { s: s, tx: vw / 2 - (b[0] + b[2]) / 2 * s, ty: vh / 2 - (b[1] + b[3]) / 2 * s };
+  }
+  function clampS(s) { return Math.max(fitS * 0.7, Math.min(fitS * 16, s)); }
+  function level() { var q = v.s / fitS; return q < 1.7 ? 0 : q < 3.2 ? 1 : 2; }
+  var anim = 0;
+  function go(t, animate) {
+    cancelAnimationFrame(anim);
+    if (!animate || reduce.matches) { v = t; render(); return; }
+    var f = { s: v.s, tx: v.tx, ty: v.ty }, t0 = performance.now(), dur = 320;
+    (function step(now) {
+      var k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      // 以畫面中心為準插值，縮放時才不會先甩到旁邊
+      var cx = vw / 2, cy = vh / 2;
+      var wf = [(cx - f.tx) / f.s, (cy - f.ty) / f.s], wt = [(cx - t.tx) / t.s, (cy - t.ty) / t.s];
+      var s = f.s * Math.pow(t.s / f.s, e);
+      var wx = wf[0] + (wt[0] - wf[0]) * e, wy = wf[1] + (wt[1] - wf[1]) * e;
+      v = { s: s, tx: cx - wx * s, ty: cy - wy * s };
+      render();
+      if (k < 1) anim = requestAnimationFrame(step);
+    })(t0);
+  }
+  function zoomAt(f, px, py, animate) {
+    var s = clampS(v.s * f); f = s / v.s;
+    go({ s: s, tx: px - (px - v.tx) * f, ty: py - (py - v.ty) * f }, animate);
+  }
+  function fitAll(animate) { go(boundsView([0, 0, D.w, D.h], 12), animate); }
+
+  var ptrs = {}, last = null;
+  wrap.addEventListener('pointerdown', function (e) {
+    if (e.target.closest('button')) return;
+    wrap.setPointerCapture(e.pointerId);
+    ptrs[e.pointerId] = [e.clientX, e.clientY];
+    cancelAnimationFrame(anim);
+    last = null; wrap.classList.add('drag');
+  });
+  wrap.addEventListener('pointermove', function (e) {
+    if (!ptrs[e.pointerId]) return;
+    ptrs[e.pointerId] = [e.clientX, e.clientY];
+    var ids = Object.keys(ptrs), r = svg.getBoundingClientRect(), cur;
+    if (ids.length === 1) cur = { x: ptrs[ids[0]][0] - r.left, y: ptrs[ids[0]][1] - r.top, d: 0 };
+    else {
+      var a = ptrs[ids[0]], b = ptrs[ids[1]];
+      cur = { x: (a[0] + b[0]) / 2 - r.left, y: (a[1] + b[1]) / 2 - r.top, d: Math.hypot(a[0] - b[0], a[1] - b[1]) };
+    }
+    if (last && last.n === ids.length) {
+      v.tx += cur.x - last.x; v.ty += cur.y - last.y;
+      if (cur.d && last.d) {
+        var s = clampS(v.s * cur.d / last.d), f = s / v.s;
+        v.tx = cur.x - (cur.x - v.tx) * f; v.ty = cur.y - (cur.y - v.ty) * f; v.s = s;
+      }
+      render();
+    }
+    cur.n = ids.length; last = cur;
+  });
+  function up(e) { delete ptrs[e.pointerId]; last = null; if (!Object.keys(ptrs).length) wrap.classList.remove('drag'); }
+  wrap.addEventListener('pointerup', up);
+  wrap.addEventListener('pointercancel', up);
+  wrap.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    var r = svg.getBoundingClientRect();
+    zoomAt(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0018)), e.clientX - r.left, e.clientY - r.top, false);
+  }, { passive: false });
+  wrap.addEventListener('dblclick', function (e) {
+    var r = svg.getBoundingClientRect();
+    zoomAt(2, e.clientX - r.left, e.clientY - r.top, true);
+  });
+  $('#zin').addEventListener('click', function () { zoomAt(1.8, vw / 2, vh / 2, true); });
+  $('#zout').addEventListener('click', function () { zoomAt(1 / 1.8, vw / 2, vh / 2, true); });
+  $('#zfit').addEventListener('click', function () { if (cur) fitRoute(true); else fitAll(true); });
+
+  /* ---------- 畫面更新 ---------- */
+  var scr = function (p) { return [p[0] * v.s + v.tx, p[1] * v.s + v.ty]; };
+  function render() {
+    gWorld.setAttribute('transform', 'translate(' + v.tx.toFixed(1) + ' ' + v.ty.toFixed(1) + ') scale(' + v.s.toFixed(5) + ')');
+    var lv = level();
+    labels.forEach(function (L) {
+      var show = L.z <= lv;
+      if (L.circle && routeStations[L.name]) show = true;
+      L.node.classList.toggle('hide', !show);
+      if (!show) return;
+      var q = scr(L.p);
+      if (L.circle) { L.node.setAttribute('cx', q[0].toFixed(1)); L.node.setAttribute('cy', q[1].toFixed(1)); return; }
+      var tf = 'translate(' + (q[0] + L.dx).toFixed(1) + ' ' + (q[1] + L.dy).toFixed(1) + ')';
+      if (L.along) {
+        var a = Math.atan2(L.along.b[1] - L.along.a[1], L.along.b[0] - L.along.a[0]) * 180 / Math.PI;
+        if (a > 90) a -= 180; if (a < -90) a += 180;
+        tf = 'translate(' + q[0].toFixed(1) + ' ' + q[1].toFixed(1) + ') rotate(' + a.toFixed(1) + ') translate(0 -5)';
+      }
+      L.node.setAttribute('transform', tf);
+    });
+    drawMarks(lv);
+    // 比例尺
+    var mpp = D.m / v.s, nice = [50, 100, 200, 300, 500, 1000, 2000], len = nice[0];
+    for (var i = 0; i < nice.length; i++) if (nice[i] / mpp <= 110) len = nice[i];
+    $('#scale span').textContent = len >= 1000 ? (len / 1000) + ' 公里' : len + ' 公尺';
+    $('#scale i').style.width = (len / mpp).toFixed(0) + 'px';
+  }
+
+  /* ---------- 路線 ---------- */
+  var cur = null, curStep = -1, routeStations = {};
+  function stepCls(S) { return S.type === 'lift' ? 'lift' : (S.diff || 'g'); }
+  function drawRoute() {
+    var g = $('#g-rt'); g.innerHTML = '';
+    svg.classList.toggle('sel', !!cur);
+    if (!cur) return;
+    cur.steps.forEach(function (S, i) {
+      var pts = S.path.map(function (p) { return p.join(','); }).join(' ');
+      var dim = curStep >= 0 && curStep !== i ? ' dim' : '';
+      el('polyline', { points: pts, 'class': 'rt rt-halo' + dim }, g);
+      el('polyline', { points: pts, 'class': 'rt rt-' + stepCls(S) + dim }, g);
+    });
+  }
+  function drawMarks(lv) {
+    oMk.innerHTML = ''; oArw.innerHTML = '';
+    if (!cur) return;
+    var first = cur.steps[0].path[0], lastS = cur.steps[cur.steps.length - 1], end = lastS.path[lastS.path.length - 1];
+    // 行進方向箭頭：放大後才顯示，每 90px 一個，不超出路線寬度
+    if (lv >= 1) cur.steps.forEach(function (S, i) {
+      if (curStep >= 0 && curStep !== i) return;
+      var P = S.path.map(scr), acc = 45;
+      for (var j = 1; j < P.length; j++) {
+        var dx = P[j][0] - P[j - 1][0], dy = P[j][1] - P[j - 1][1], seg = Math.hypot(dx, dy);
+        while (acc < seg) {
+          var x = P[j - 1][0] + dx * acc / seg, y = P[j - 1][1] + dy * acc / seg;
+          if (x > -20 && y > -20 && x < vw + 20 && y < vh + 20) {
+            var a = Math.atan2(dy, dx) * 180 / Math.PI;
+            el('path', { d: 'M-4 -3.6 L4 0 L-4 3.6 Z', 'class': 'arw',
+              transform: 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') rotate(' + a.toFixed(1) + ')' }, oArw);
+          }
+          acc += 90;
+        }
+        acc -= seg;
+      }
+    });
+    // 每一步起點的編號
+    cur.steps.forEach(function (S, i) {
+      if (i === 0) return;
+      var q = scr(S.path[0]), g = el('g', { 'class': 'num' + (curStep === i ? ' on' : ''), transform: 'translate(' + q[0].toFixed(1) + ' ' + q[1].toFixed(1) + ')' }, oMk);
+      el('circle', { r: 10 }, g); el('text', {}, g).textContent = i + 1;
+    });
+    var a = scr(first), b = scr(end);
+    el('circle', { cx: a[0], cy: a[1], r: 7, 'class': 'st start' }, oMk);
+    var ta = el('text', { x: a[0] + 10, y: a[1] - 9, 'class': 'tag start' }, oMk); ta.textContent = '起點';
+    el('circle', { cx: b[0], cy: b[1], r: 7, 'class': 'st end' }, oMk);
+    var tb = el('text', { x: b[0] + 10, y: b[1] - 9, 'class': 'tag end' }, oMk); tb.textContent = '終點';
+  }
+  function bounds(paths) {
+    var b = [1e9, 1e9, -1e9, -1e9];
+    paths.forEach(function (P) { P.forEach(function (p) {
+      b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[1]); b[2] = Math.max(b[2], p[0]); b[3] = Math.max(b[3], p[1]);
+    }); });
+    return b;
+  }
+  function fitRoute(animate) {
+    var paths = curStep >= 0 ? [cur.steps[curStep].path] : cur.steps.map(function (S) { return S.path; });
+    go(boundsView(bounds(paths), 56), animate);
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function renderDetail() {
+    var box = $('#detail');
+    if (!cur) { box.innerHTML = '<p class="empty">選一條路線，地圖上會只亮那一條。</p>'; return; }
+    var h = '<div class="detail"><h2>' + esc(cur.name) + '</h2>' + (cur.note ? '<p class="note">' + esc(cur.note) + '</p>' : '') + '<ol class="steps">';
+    cur.steps.forEach(function (S, i) {
+      var kind = S.type === 'lift' ? '<em>' + (S.no ? S.no + ' ' : '') + '搭乘</em>' : '<em class="' + (S.diff || 'g') + '">' + (S.type === 'walk' ? '步行' : '滑行 · ' + DIFF[S.diff || 'g'].split(' · ')[0]) + '</em>';
+      h += '<li class="step' + (curStep === i ? ' on' : '') + '" data-i="' + i + '"><span class="n">' + (i + 1) + '</span><div><h3>' + kind + esc(S.title) + '</h3>' +
+        (S.desc ? '<p>' + esc(S.desc) + '</p>' : '') + '</div></li>';
+    });
+    box.innerHTML = h + '</ol></div>';
+  }
+  $('#detail').addEventListener('click', function (e) {
+    var li = e.target.closest('.step'); if (!li) return;
+    var i = +li.dataset.i;
+    curStep = curStep === i ? -1 : i;
+    $('#detail').querySelectorAll('.step').forEach(function (n) { n.classList.toggle('on', +n.dataset.i === curStep); });
+    drawRoute(); fitRoute(true);
+  });
+  function select(id, animate) {
+    cur = null; curStep = -1; routeStations = {};
+    D.routes.forEach(function (R) { if (R.id === id) cur = R; });
+    $('#list').querySelectorAll('.rbtn').forEach(function (b) { b.classList.toggle('on', !!cur && b.dataset.id === cur.id); });
+    try { history.replaceState(null, '', cur ? '#r=' + cur.id : location.pathname + location.search); } catch (e) {}
+    renderDetail(); drawRoute();
+    if (cur) fitRoute(animate); else fitAll(animate);
+  }
+  (function list() {
+    var h = '', grp = { up: '上山路線', down: '下山路線' };
+    ['up', 'down'].forEach(function (g) {
+      var rs = D.routes.filter(function (R) { return R.grp === g; });
+      if (!rs.length) return;
+      h += '<h2 class="grp">' + grp[g] + '</h2>';
+      rs.forEach(function (R) {
+        h += '<button type="button" class="rbtn" data-id="' + R.id + '">' + esc(R.name) + (R.tag ? '<small>' + esc(R.tag) + '</small>' : '') + '</button>';
+      });
+    });
+    $('#list').innerHTML = h;
+    $('#list').addEventListener('click', function (e) {
+      var b = e.target.closest('.rbtn'); if (!b) return;
+      select(cur && cur.id === b.dataset.id ? null : b.dataset.id, true);
+    });
+  })();
+
+  size();
+  fitS = boundsView([0, 0, D.w, D.h], 12, true).s;
+  var m = /#r=([\w-]+)/.exec(location.hash);
+  select(m ? m[1] : null, false);
+  window.addEventListener('resize', function () {
+    var c = [(vw / 2 - v.tx) / v.s, (vh / 2 - v.ty) / v.s], q = v.s / fitS;
+    size(); fitS = boundsView([0, 0, D.w, D.h], 12, true).s;
+    v.s = fitS * q; v.tx = vw / 2 - c[0] * v.s; v.ty = vh / 2 - c[1] * v.s; render();
+  });
+})();
+</script>
+<script src="../kit/trip-kit.js" data-slug="sendai-yamagata-2027-01" defer></script>
+</body>
+</html>
