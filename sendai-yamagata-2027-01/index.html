@@ -230,6 +230,7 @@
     /* 訂位與票券、清單：固定三欄，每一欄都從小標題開始，頂端對齊 */
     .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:28px;row-gap:6px;align-items:start;padding-top:26px}
     .col > .sec:first-child,.col:first-child > .sec:first-child{margin-top:0}
+    #v-list .cols{grid-template-columns:repeat(2,minmax(0,1fr))}
   }
   @media (min-width:900px) and (max-width:1099px){
     .plan{grid-template-columns:230px minmax(0,1fr) 320px;column-gap:26px}
@@ -295,7 +296,7 @@
         <li class="it" data-t="14:25"><button class="row" type="button"><span class="t">14:25</span><span class="k k-move">入境</span><span class="h">仙台機場</span><span class="cv" aria-hidden="true"></span></button><template class="dt"><dl class="facts"><div><dt>要做</dt><dd>入境、領行李、買 Suica</dd></div><div><dt>出示</dt><dd>Visit Japan Web 的 QR</dd></div><div><dt>目標</dt><dd>15:10 前出關</dd></div></dl></template></li>
         <li class="it" data-t="16:30"><button class="row" type="button"><span class="t">16:30</span><span class="k k-move">巴士</span><span class="h">機場 → 山形站 直達</span><span class="cv" aria-hidden="true"></span></button><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=%E4%BB%99%E5%8F%B0%E7%A9%BA%E6%B8%AF+%E3%83%90%E3%82%B9%E4%B9%97%E3%82%8A%E5%A0%B4" target="_blank" rel="noopener" aria-label="導航到 仙台空港 バス乗り場"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg></a><template class="dt"><dl class="facts"><div><dt>路線</dt><dd>山交巴士 山形～仙台空港線</dd></div><div><dt>時間</dt><dd>16:30 → 17:50（12/1 改點後）</dd></div><div><dt>班次</dt><dd>直達一天只有兩班：09:45、16:30</dd></div><div><dt>費用</dt><dd>¥2,000，可刷 IC 卡</dd></div><div><dt>下車</dt><dd>山形站前</dd></div><div><dt>備案</dt><dd>機場線到仙台站，轉高速巴士到山形（約 2 小時）</dd></div></dl><div data-private="bus-airport-yamagata" data-label="機場巴士預約編號"></div></template></li>
         <li class="it" data-t="18:00"><button class="row" type="button"><span class="t">18:00</span><span class="k k-stay">入住</span><span class="h">SUPER HOTEL 山形</span><span class="cv" aria-hidden="true"></span></button><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=%E3%82%B9%E3%83%BC%E3%83%91%E3%83%BC%E3%83%9B%E3%83%86%E3%83%AB%E5%B1%B1%E5%BD%A2%E9%A7%85%E8%A5%BF%E5%8F%A3%E5%A4%A9%E7%84%B6%E6%B8%A9%E6%B3%89" target="_blank" rel="noopener" aria-label="導航到 スーパーホテル山形駅西口天然温泉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg></a><template class="dt"><dl class="facts"><div><dt>地點</dt><dd>山形站西口走 1–2 分</dd></div><div><dt>入住</dt><dd>15:00 起</dd></div><div><dt>早餐</dt><dd>含</dd></div><div><dt>退房</dt><dd>10:00 前</dd></div></dl><div data-private="lodge-superhotel-1" data-label="訂房確認碼"></div></template></li>
-        <li class="it" data-t="18:15"><button class="row" type="button"><span class="t">18:15</span><span class="k k-see">購物</span><span class="h">mont-bell 山形店</span><span class="cv" aria-hidden="true"></span></button><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=%E3%83%A2%E3%83%B3%E3%83%99%E3%83%AB+%E5%B1%B1%E5%BD%A2%E5%BA%97" target="_blank" rel="noopener" aria-label="導航到 モンベル 山形店"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg></a><template class="dt"><dl class="facts"><div><dt>地址</dt><dd>山形市幸町 7-22</dd></div><div><dt>營業</dt><dd>到 20:00</dd></div><div><dt>要買</dt><dd>抓絨中層，兩件擇一，看試穿</dd></div><div><dt></dt><dd><a href="https://webshop.montbell.jp/goods/disp.php?product_id=1106597" target="_blank" rel="noopener">Climaplus 100 Outer</a>（クリマプラス100 アウター）#1106597，¥8,200，黑色</dd></div><div><dt></dt><dd><a href="https://webshop.montbell.jp/goods/disp.php?product_id=1106591" target="_blank" rel="noopener">Climaplus 100 外套</a>（クリマプラス100 ジャケット）#1106591，¥8,400，沒有黑色，最深深灰</dd></div><div><dt>注意</dt><dd>帶雪衣去套著試，看手臂順不順</dd></div></dl></template></li>
+        <li class="it" data-t="18:15"><button class="row" type="button"><span class="t">18:15</span><span class="k k-see">購物</span><span class="h">mont-bell 山形店</span><span class="cv" aria-hidden="true"></span></button><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=%E3%83%A2%E3%83%B3%E3%83%99%E3%83%AB+%E5%B1%B1%E5%BD%A2%E5%BA%97" target="_blank" rel="noopener" aria-label="導航到 モンベル 山形店"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg></a><template class="dt"><dl class="facts"><div><dt>地址</dt><dd>山形市幸町 7-22</dd></div><div><dt>營業</dt><dd>到 20:00</dd></div></dl></template></li>
         <li class="it" data-t="19:15"><button class="row" type="button"><span class="t">19:15</span><span class="k k-eat">晚餐</span><span class="h">燒肉酒場 匡泉</span><span class="cv" aria-hidden="true"></span></button><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=%E7%84%BC%E8%82%89%E9%85%92%E5%A0%B4+%E5%8C%A1%E6%B3%89+%E5%B1%B1%E5%BD%A2" target="_blank" rel="noopener" aria-label="導航到 焼肉酒場 匡泉 山形"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l6.6 2.5 2.5 6.6z"/></svg></a><template class="dt"><dl class="facts"><div><dt>地點</dt><dd>山形站東口走 7 分</dd></div><div><dt>地址</dt><dd>山形市十日町 4-2-1</dd></div><div><dt>訂位</dt><dd>不用</dd></div><div><dt>點</dt><dd>極み盛り 1 人份 ¥4,900</dd></div><div><dt></dt><dd>焼きすき</dd></div><div><dt>營業</dt><dd>17:00 起</dd></div></dl></template></li>
         <li class="it" data-t="20:30"><div class="row"><span class="t">之後</span><span class="k k-see">泡湯</span><span class="h">飯店大浴場</span></div></li>
       </ol>
@@ -567,18 +568,6 @@
         <li data-todo="pack-helmet">安全帽</li>
         <li data-todo="pack-warmers">暖暖包</li>
         <li data-todo="pack-cleats">防滑鞋底或冰爪</li>
-      </ul>
-    </div>
-    </div>
-    <div class="col">
-    <h2 class="sec">旅途中</h2>
-    <div class="card">
-      <h3 class="list-h">到現場要做</h3>
-      <ul class="kit-list">
-        <li data-todo="ropeway-status">1/26 出門前看 Ropeway 運行</li>
-        <li data-todo="ginzan-meals">1/28 山形站買便當和隔天早餐</li>
-        <li data-todo="ginzan-shuttle">1/28 13:20 前到大石田站前等接駁</li>
-        <li data-todo="tashirojima-ferry">1/30 前一晚和早上看田代島船班運航</li>
       </ul>
     </div>
     </div>
